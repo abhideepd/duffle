@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Duffle Extension</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+  <header class="popup-header">
+    <div class="brand">
+      <div class="brand-icon">D</div>
+      <span class="brand-name">Duffle</span>
+    </div>
+    <span id="userStatus" class="user-status">Not Logged In</span>
+  </header>
+
+  <main class="popup-main">
+
+    <!-- Auth View (If unauthenticated) -->
+    <div id="authView" class="view">
+      <h3>Log In to Duffle</h3>
+      <p class="desc">Enter your email to receive an OTP code.</p>
+      
+      <form id="popEmailForm">
+        <input type="email" id="popEmailInput" placeholder="name@example.com" required>
+        <button type="submit" id="popSendOtpBtn" class="btn primary">Send OTP</button>
+      </form>
+
+      <form id="popOtpForm" class="hidden">
+        <input type="text" id="popOtpInput" placeholder="6-Digit Code" maxlength="6" required>
+        <div id="popDevNotice" class="dev-notice hidden"></div>
+        <button type="submit" id="popVerifyOtpBtn" class="btn primary">Verify Code</button>
+      </form>
+    </div>
+
+    <!-- Main View (If authenticated) -->
+    <div id="mainView" class="view hidden">
+      
+      <button id="saveTabBtn" class="btn primary full-width">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Save Current Tab</span>
+      </button>
+
+      <div class="divider"><span>OR PASTE URL</span></div>
+
+      <form id="popClipForm">
+        <input type="url" id="popUrlInput" placeholder="Paste YouTube, Reddit, Twitter link..." required>
+        <button type="submit" id="popSaveUrlBtn" class="btn secondary">Save Link</button>
+      </form>
+
+      <div class="recent-header">
+        <span>Recent Saved</span>
+        <button id="popLogoutBtn" class="link-btn">Logout</button>
+      </div>
+
+      <div id="recentList" class="recent-list">
+        <!-- Dynamically rendered -->
+      </div>
+    </div>
+
+  </main>
+
+  <div id="popStatusMsg" class="status-msg hidden"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

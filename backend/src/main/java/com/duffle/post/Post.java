@@ -1,0 +1,132 @@
+package com.duffle.post;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "posts")
+public class Post {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private Long userId;
+
+    @Column(nullable = false, length = 2048)
+    private String url;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Platform platform;
+
+    @Column(nullable = false, length = 512)
+    private String title;
+
+    @Column(length = 256)
+    private String author;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @Column(length = 2048)
+    private String thumbnailUrl;
+
+    @Column(columnDefinition = "TEXT")
+    private String contentHtml;
+
+    @Column(nullable = false)
+    private LocalDateTime createdAt;
+
+    public Post() {}
+
+    public Post(Long userId, String url, Platform platform, String title, String author,
+                String description, String thumbnailUrl, String contentHtml) {
+        this.userId = userId;
+        this.url = url;
+        this.platform = platform;
+        this.title = title != null ? title : "Untitled Post";
+        this.author = author;
+        this.description = description;
+        this.thumbnailUrl = thumbnailUrl;
+        this.contentHtml = contentHtml;
+        this.createdAt = LocalDateTime.now();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
+    }
+
+    public String getUrl() {
+        return url;
+    }
+
+    public void setUrl(String url) {
+        this.url = url;
+    }
+
+    public Platform getPlatform() {
+        return platform;
+    }
+
+    public void setPlatform(Platform platform) {
+        this.platform = platform;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getAuthor() {
+        return author;
+    }
+
+    public void setAuthor(String author) {
+        this.author = author;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getThumbnailUrl() {
+        return thumbnailUrl;
+    }
+
+    public void setThumbnailUrl(String thumbnailUrl) {
+        this.thumbnailUrl = thumbnailUrl;
+    }
+
+    public String getContentHtml() {
+        return contentHtml;
+    }
+
+    public void setContentHtml(String contentHtml) {
+        this.contentHtml = contentHtml;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+}
