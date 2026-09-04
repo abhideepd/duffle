@@ -24,11 +24,14 @@ const recentList = document.getElementById('recentList');
 const statusMsg = document.getElementById('popStatusMsg');
 
 document.addEventListener('DOMContentLoaded', async () => {
+  console.info('[Duffle Extension Popup] Initializing extension popup...');
   const { duffle_token: token, duffle_email: email } = await chrome.storage.local.get(['duffle_token', 'duffle_email']);
 
   if (token) {
+    console.info(`[Duffle Extension Popup] Restored session for ${email}`);
     showMainView(email);
   } else {
+    console.info('[Duffle Extension Popup] Unauthenticated popup view.');
     showAuthView();
   }
 
@@ -48,6 +51,7 @@ async function handleSendOtp(e) {
   const email = popEmailInput.value.trim();
   if (!email) return;
 
+  console.info(`[Duffle Extension Popup] Requesting OTP for email: ${email}`);
   popSendOtpBtn.disabled = true;
   popSendOtpBtn.textContent = 'Sending...';
 
@@ -60,17 +64,21 @@ async function handleSendOtp(e) {
     const data = await res.json();
 
     if (res.ok) {
+      console.info(`[Duffle Extension Popup] OTP request successful for email: ${email}`);
       popEmailForm.classList.add('hidden');
       popOtpForm.classList.remove('hidden');
       if (data.devOtp) {
+        console.info(`[Duffle Extension Popup Dev Mode] Dev OTP: ${data.devOtp}`);
         popDevNotice.textContent = `Dev OTP: ${data.devOtp}`;
         popDevNotice.classList.remove('hidden');
       }
       showStatus('OTP sent to email', 'success');
     } else {
+      console.warn(`[Duffle Extension Popup] OTP request failed: ${data.error}`);
       showStatus(data.error || 'Failed to send OTP', 'error');
     }
   } catch (err) {
+    console.error('[Duffle Extension Popup] Backend server unreachable during OTP request:', err);
     showStatus('Backend server unreachable', 'error');
   } finally {
     popSendOtpBtn.disabled = false;
@@ -84,6 +92,7 @@ async function handleVerifyOtp(e) {
   const code = popOtpInput.value.trim();
   if (!email || !code) return;
 
+  console.info(`[Duffle Extension Popup] Verifying OTP for email: ${email}`);
   popVerifyOtpBtn.disabled = true;
   popVerifyOtpBtn.textContent = 'Verifying...';
 
@@ -96,13 +105,16 @@ async function handleVerifyOtp(e) {
     const data = await res.json();
 
     if (res.ok && data.token) {
+      console.info(`[Duffle Extension Popup] OTP verification successful for email: ${email}`);
       await chrome.storage.local.set({ duffle_token: data.token, duffle_email: data.email });
       showStatus('Logged in successfully!', 'success');
       showMainView(data.email);
     } else {
+      console.warn(`[Duffle Extension Popup] OTP verification failed: ${data.error}`);
       showStatus(data.error || 'Invalid OTP', 'error');
     }
   } catch (err) {
+    console.error('[Duffle Extension Popup] Verification error:', err);
     showStatus('Verification error', 'error');
   } finally {
     popVerifyOtpBtn.disabled = false;

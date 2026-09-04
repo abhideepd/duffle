@@ -3,6 +3,8 @@ package com.duffle.post;
 import com.duffle.post.dto.CreatePostRequest;
 import com.duffle.post.dto.ParsePreviewResponse;
 import com.duffle.post.dto.PostResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +14,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class PostService {
+
+    private static final Logger log = LoggerFactory.getLogger(PostService.class);
 
     private final PostRepository postRepository;
     private final MetadataExtractorService metadataExtractorService;
@@ -28,9 +32,11 @@ public class PostService {
         // Check if post is already saved by user
         Optional<Post> existing = postRepository.findByUserIdAndUrl(userId, url);
         if (existing.isPresent()) {
+            log.info("Post already exists for userId={} and URL={}. Returning existing post id={}", userId, url, existing.get().getId());
             return new PostResponse(existing.get());
         }
 
+        log.debug("Extracting metadata for new post URL: {}", url);
         ParsePreviewResponse meta = metadataExtractorService.extract(url);
 
         Post post = new Post(
@@ -45,6 +51,7 @@ public class PostService {
         );
 
         Post saved = postRepository.save(post);
+        log.info("Successfully created post id={} platform={} title='{}' for userId={}", saved.getId(), saved.getPlatform(), saved.getTitle(), userId);
         return new PostResponse(saved);
     }
 
@@ -60,12 +67,16 @@ public class PostService {
         Optional<Post> post = postRepository.findById(postId);
         if (post.isPresent() && post.get().getUserId().equals(userId)) {
             postRepository.delete(post.get());
+            log.info("Deleted post id={} owned by userId={}", postId, userId);
             return true;
         }
+        log.warn("Cannot delete post id={}: Record not found or does not belong to userId={}", postId, userId);
         return false;
     }
 
     public ParsePreviewResponse previewUrl(String url) {
+        log.debug("Generating URL preview for: {}", url);
         return metadataExtractorService.extract(url);
     }
 }
+

@@ -1,8 +1,14 @@
 package com.duffle.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.MalformedJwtException;
+import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.SignatureException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -12,6 +18,8 @@ import java.util.Date;
 
 @Component
 public class JwtUtil {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtUtil.class);
 
     private final SecretKey secretKey;
     private final long expirationMs;
@@ -26,6 +34,8 @@ public class JwtUtil {
     public String generateToken(String email, Long userId) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationMs);
+
+        log.info("Generating JWT for user [userId={}, email={}] valid until {}", userId, email, expiryDate);
 
         return Jwts.builder()
                 .subject(email)
@@ -63,8 +73,20 @@ public class JwtUtil {
                     .build()
                     .parseSignedClaims(token);
             return true;
+        } catch (SignatureException e) {
+            log.warn("JWT validation failed: Invalid signature - {}", e.getMessage());
+        } catch (MalformedJwtException e) {
+            log.warn("JWT validation failed: Malformed token - {}", e.getMessage());
+        } catch (ExpiredJwtException e) {
+            log.warn("JWT validation failed: Expired token - {}", e.getMessage());
+        } catch (UnsupportedJwtException e) {
+            log.warn("JWT validation failed: Unsupported token - {}", e.getMessage());
+        } catch (IllegalArgumentException e) {
+            log.warn("JWT validation failed: JWT claims string is empty - {}", e.getMessage());
         } catch (Exception e) {
-            return false;
+            log.error("JWT validation failed with unexpected error: {}", e.getMessage());
         }
+        return false;
     }
 }
+

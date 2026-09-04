@@ -48,13 +48,16 @@ const toastContainer = document.getElementById('toastContainer');
 
 // Initialize Application
 document.addEventListener('DOMContentLoaded', () => {
+  console.info('[Duffle Web App] Initializing application...');
   setupEventListeners();
   checkOnlineStatus();
   registerServiceWorker();
 
   if (token) {
+    console.info(`[Duffle Web App] Session restored for user: ${userEmail}`);
     showDashboard();
   } else {
+    console.info('[Duffle Web App] No active session token found. Displaying Auth view.');
     showAuth();
   }
 
@@ -129,6 +132,7 @@ async function handleRequestOtp(e) {
   const email = emailInput.value.trim();
   if (!email) return;
 
+  console.info(`[Auth] Requesting OTP code for email: ${email}`);
   sendOtpBtn.disabled = true;
   sendOtpBtn.innerHTML = '<span>Sending...</span>';
 
@@ -141,18 +145,22 @@ async function handleRequestOtp(e) {
     const data = await res.json();
 
     if (res.ok) {
+      console.info(`[Auth] OTP request successful for email: ${email}`);
       showToast('OTP sent to your email!', 'success');
       emailForm.classList.add('hidden');
       otpForm.classList.remove('hidden');
 
       if (data.devOtp) {
+        console.info(`[Auth Dev Mode] Received OTP code: ${data.devOtp}`);
         devOtpNotice.textContent = `[Dev Mode] Your OTP code is: ${data.devOtp}`;
         devOtpNotice.classList.remove('hidden');
       }
     } else {
+      console.warn(`[Auth] OTP request failed: ${data.error}`);
       showToast(data.error || 'Failed to send OTP', 'error');
     }
   } catch (err) {
+    console.error('[Auth] Network error requesting OTP:', err);
     showToast('Network error. Check backend connection.', 'error');
   } finally {
     sendOtpBtn.disabled = false;
@@ -166,6 +174,7 @@ async function handleVerifyOtp(e) {
   const code = otpInput.value.trim();
   if (!email || !code) return;
 
+  console.info(`[Auth] Verifying OTP code for email: ${email}`);
   verifyOtpBtn.disabled = true;
   verifyOtpBtn.innerHTML = '<span>Verifying...</span>';
 
@@ -183,12 +192,15 @@ async function handleVerifyOtp(e) {
       localStorage.setItem('duffle_token', token);
       localStorage.setItem('duffle_email', userEmail);
 
+      console.info(`[Auth] User verified & logged in: ${userEmail}`);
       showToast('Authenticated successfully!', 'success');
       showDashboard();
     } else {
+      console.warn(`[Auth] Verification failed for email: ${email}: ${data.error}`);
       showToast(data.error || 'Invalid OTP code', 'error');
     }
   } catch (err) {
+    console.error('[Auth] Network error verifying OTP:', err);
     showToast('Network error verifying OTP.', 'error');
   } finally {
     verifyOtpBtn.disabled = false;
@@ -204,6 +216,7 @@ function resetAuthView() {
 }
 
 function handleLogout() {
+  console.info(`[Auth] Logging out user: ${userEmail}`);
   token = null;
   userEmail = null;
   localStorage.removeItem('duffle_token');
@@ -232,27 +245,33 @@ function showDashboard() {
 // Fetch Posts (Online API / Offline Cache)
 async function fetchPosts() {
   if (!navigator.onLine) {
+    console.info('[Posts] Browser is offline. Loading cached posts from IndexedDB.');
     renderOfflinePosts();
     return;
   }
 
   try {
+    console.info('[Posts] Fetching user posts from backend API...');
     const res = await fetch(`${API_BASE}/posts`, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
 
     if (res.ok) {
       posts = await res.json();
+      console.info(`[Posts] Successfully retrieved ${posts.length} posts from server.`);
       renderPosts();
       // Cache top 50 recent posts into IndexedDB for offline access
       if (window.DuffleDB) {
         window.DuffleDB.savePostsToCache(posts);
       }
     } else if (res.status === 401) {
+      console.warn('[Posts] 401 Unauthorized token. Logging out...');
       handleLogout();
+    } else {
+      console.warn(`[Posts] Unexpected API response code: ${res.status}`);
     }
   } catch (err) {
-    console.warn('API error, loading from local cache:', err);
+    console.warn('[Posts] API network error, falling back to local cache:', err);
     renderOfflinePosts();
   }
 }

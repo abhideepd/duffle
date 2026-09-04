@@ -3,6 +3,8 @@ package com.duffle.post;
 import com.duffle.post.dto.ParsePreviewResponse;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -11,6 +13,8 @@ import java.util.regex.Pattern;
 
 @Service
 public class MetadataExtractorService {
+
+    private static final Logger log = LoggerFactory.getLogger(MetadataExtractorService.class);
 
     private static final Pattern YOUTUBE_PATTERN = Pattern.compile(
             "(?:https?://)?(?:www\\.)?(?:youtube\\.com/(?:watch\\?v=|shorts/|embed/)|youtu\\.be/)([a-zA-Z0-9_-]{11})"
@@ -26,14 +30,19 @@ public class MetadataExtractorService {
 
     public ParsePreviewResponse extract(String rawUrl) {
         String url = rawUrl.trim();
+        log.info("Extracting metadata for URL: {}", url);
 
         if (url.contains("youtube.com") || url.contains("youtu.be")) {
+            log.debug("Detected YOUTUBE platform for URL: {}", url);
             return extractYouTube(url);
         } else if (url.contains("twitter.com") || url.contains("x.com")) {
+            log.debug("Detected TWITTER platform for URL: {}", url);
             return extractTwitter(url);
         } else if (url.contains("reddit.com") || url.contains("redd.it")) {
+            log.debug("Detected REDDIT platform for URL: {}", url);
             return extractReddit(url);
         } else {
+            log.debug("Detected GENERIC platform for URL: {}", url);
             return extractGeneric(url);
         }
     }
@@ -50,6 +59,7 @@ public class MetadataExtractorService {
             "<iframe width=\"100%\" height=\"315\" src=\"https://www.youtube.com/embed/" + videoId + "\" frameborder=\"0\" allowfullscreen></iframe>" : "";
 
         try {
+            log.debug("Fetching YouTube oEmbed metadata for videoId={}", videoId);
             Document doc = Jsoup.connect("https://www.youtube.com/oembed?url=" + url + "&format=json")
                     .ignoreContentType(true)
                     .timeout(4000)
@@ -64,15 +74,18 @@ public class MetadataExtractorService {
 
             String extractedThumb = extractJsonField(jsonStr, "thumbnail_url");
             if (extractedThumb != null) thumbnailUrl = extractedThumb;
+            log.debug("Successfully retrieved YouTube oEmbed: title='{}', author='{}'", title, author);
         } catch (Exception e) {
-            // Fallback to JSoup OG fetch if oEmbed fails
+            log.warn("YouTube oEmbed fetch failed ({}), attempting OpenGraph fallback for {}", e.getMessage(), url);
             try {
                 Document ogDoc = Jsoup.connect(url).userAgent("Mozilla/5.0").timeout(3000).get();
                 title = getMeta(ogDoc, "og:title", title);
                 author = getMeta(ogDoc, "og:site_name", author);
                 description = getMeta(ogDoc, "og:description", description);
                 thumbnailUrl = getMeta(ogDoc, "og:image", thumbnailUrl);
-            } catch (Exception ignored) {}
+            } catch (Exception ex) {
+                log.warn("YouTube OpenGraph fallback also failed: {}", ex.getMessage());
+            }
         }
 
         return new ParsePreviewResponse(url, Platform.YOUTUBE, title, author, description, thumbnailUrl, embedHtml);
@@ -88,6 +101,7 @@ public class MetadataExtractorService {
         String embedHtml = "<blockquote class=\"twitter-tweet\"><a href=\"" + url + "\"></a></blockquote>";
 
         try {
+            log.debug("Fetching Twitter OpenGraph metadata for {}", url);
             Document ogDoc = Jsoup.connect(url)
                     .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
                     .timeout(4000)
@@ -96,7 +110,9 @@ public class MetadataExtractorService {
             title = getMeta(ogDoc, "og:title", title);
             description = getMeta(ogDoc, "og:description", description);
             thumbnailUrl = getMeta(ogDoc, "og:image", thumbnailUrl);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.warn("Twitter metadata extraction failed for {}: {}", url, e.getMessage());
+        }
 
         return new ParsePreviewResponse(url, Platform.TWITTER, title, authorHandle, description, thumbnailUrl, embedHtml);
     }
@@ -112,7 +128,7 @@ public class MetadataExtractorService {
         String embedHtml = "";
 
         try {
-            // Fetch Reddit page details via OpenGraph / HTML
+            log.debug("Fetching Reddit OpenGraph metadata for {}", url);
             Document ogDoc = Jsoup.connect(url)
                     .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
                     .timeout(4000)
@@ -124,7 +140,9 @@ public class MetadataExtractorService {
             if (ogImage != null && !ogImage.isEmpty()) {
                 thumbnailUrl = ogImage;
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.warn("Reddit metadata extraction failed for {}: {}", url, e.getMessage());
+        }
 
         return new ParsePreviewResponse(url, Platform.REDDIT, title, author, description, thumbnailUrl, embedHtml);
     }
@@ -137,12 +155,15 @@ public class MetadataExtractorService {
         String embedHtml = "";
 
         try {
+            log.debug("Fetching Generic OpenGraph metadata for {}", url);
             Document doc = Jsoup.connect(url).userAgent("Mozilla/5.0").timeout(4000).get();
             title = doc.title();
             title = getMeta(doc, "og:title", title);
             description = getMeta(doc, "og:description", description);
             thumbnailUrl = getMeta(doc, "og:image", thumbnailUrl);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.warn("Generic web metadata extraction failed for {}: {}", url, e.getMessage());
+        }
 
         return new ParsePreviewResponse(url, Platform.OTHER, title, author, description, thumbnailUrl, embedHtml);
     }
@@ -174,3 +195,4 @@ public class MetadataExtractorService {
         }
     }
 }
+

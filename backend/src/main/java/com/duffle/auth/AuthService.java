@@ -1,7 +1,10 @@
 package com.duffle.auth;
 
 import com.duffle.auth.dto.AuthResponse;
+import com.duffle.mail.EmailService;
 import com.duffle.security.JwtUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -11,27 +14,37 @@ import java.util.Map;
 @Service
 public class AuthService {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+
     private final UserRepository userRepository;
     private final OtpStore otpStore;
     private final JwtUtil jwtUtil;
+    private final EmailService emailService;
 
     @Value("${app.dev-mode:true}")
     private boolean devMode;
 
-    public AuthService(UserRepository userRepository, OtpStore otpStore, JwtUtil jwtUtil) {
+    public AuthService(UserRepository userRepository, OtpStore otpStore, JwtUtil jwtUtil, EmailService emailService) {
         this.userRepository = userRepository;
         this.otpStore = otpStore;
         this.jwtUtil = jwtUtil;
+        this.emailService = emailService;
     }
 
     public Map<String, Object> requestOtp(String email) {
         String cleanEmail = email.toLowerCase().trim();
+        log.info("Processing OTP request for email [{}]", cleanEmail);
+
         String code = otpStore.generateOtp(cleanEmail);
 
-        // System output / log for easy testing
-        System.out.println("=================================================");
-        System.out.println("🔐 OTP Code generated for " + cleanEmail + ": " + code);
-        System.out.println("=================================================");
+        // Send OTP email to the user's email address
+        emailService.sendOtpEmail(cleanEmail, code);
+
+        if (devMode) {
+            log.info("🔐 DEV MODE ENABLED - OTP Code for [{}]: {}", cleanEmail, code);
+        } else {
+            log.info("OTP generated and email dispatch initiated for [{}]", cleanEmail);
+        }
 
         Map<String, Object> result = new HashMap<>();
         result.put("message", "OTP sent successfully to " + cleanEmail);
@@ -43,16 +56,25 @@ public class AuthService {
 
     public AuthResponse verifyOtp(String email, String code) {
         String cleanEmail = email.toLowerCase().trim();
+        log.info("Verifying OTP for email [{}]", cleanEmail);
+
         boolean isValid = otpStore.validateOtp(cleanEmail, code);
 
         if (!isValid) {
+            log.warn("OTP verification failed for email [{}]", cleanEmail);
             throw new IllegalArgumentException("Invalid or expired OTP code.");
         }
 
         User user = userRepository.findByEmail(cleanEmail)
-                .orElseGet(() -> userRepository.save(new User(cleanEmail)));
+                .orElseGet(() -> {
+                    log.info("Registering new user with email [{}]", cleanEmail);
+                    return userRepository.save(new User(cleanEmail));
+                });
+
+        log.info("Successfully authenticated user [userId={}, email={}]", user.getId(), user.getEmail());
 
         String token = jwtUtil.generateToken(user.getEmail(), user.getId());
         return new AuthResponse(token, user.getEmail(), user.getId());
     }
 }
+
