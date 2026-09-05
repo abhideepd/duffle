@@ -108,6 +108,7 @@ function setupEventListeners() {
   // Clip Form Handlers
   clipForm.addEventListener('submit', handleSavePost);
   pasteBtn.addEventListener('click', handleClipboardPaste);
+  urlInput.addEventListener('paste', handleAutoSaveOnPaste);
   urlInput.addEventListener('input', debounce(handleUrlInput, 500));
 
   // Filters & Search
@@ -391,11 +392,12 @@ async function handleUrlInput() {
   }
 }
 
-// Save Post
-async function handleSavePost(e) {
-  e.preventDefault();
-  const url = urlInput.value.trim();
-  if (!url) return;
+// Core Save Post Logic
+async function savePostFromUrl(url) {
+  if (!url || !isValidUrl(url)) {
+    showToast('Please enter a valid HTTP/HTTPS URL', 'error');
+    return;
+  }
 
   if (!token) {
     showToast('Please authenticate first', 'error');
@@ -440,6 +442,27 @@ async function handleSavePost(e) {
   }
 }
 
+// Save Post Form Event Handler
+async function handleSavePost(e) {
+  if (e) e.preventDefault();
+  const url = urlInput.value.trim();
+  await savePostFromUrl(url);
+}
+
+// Auto-Save when a URL is pasted into the input box
+function handleAutoSaveOnPaste(e) {
+  const pastedText = (e.clipboardData || window.clipboardData)?.getData('text');
+  if (pastedText) {
+    const url = pastedText.trim();
+    if (isValidUrl(url)) {
+      urlInput.value = url;
+      setTimeout(() => {
+        savePostFromUrl(url);
+      }, 50);
+    }
+  }
+}
+
 // Delete Post
 async function deletePost(id) {
   if (!confirm('Are you sure you want to delete this saved post?')) return;
@@ -463,14 +486,20 @@ async function deletePost(id) {
   }
 }
 
-// Clipboard Paste Helper
+// Clipboard Paste Helper Button
 async function handleClipboardPaste() {
   try {
     const text = await navigator.clipboard.readText();
     if (text) {
-      urlInput.value = text.trim();
-      handleUrlInput();
-      showToast('Pasted link from clipboard', 'success');
+      const url = text.trim();
+      urlInput.value = url;
+      if (isValidUrl(url)) {
+        showToast('Pasted URL from clipboard. Saving...', 'info');
+        await savePostFromUrl(url);
+      } else {
+        handleUrlInput();
+        showToast('Pasted content from clipboard', 'info');
+      }
     }
   } catch (err) {
     showToast('Permission denied to read clipboard', 'error');
@@ -489,8 +518,8 @@ function handleShareTarget() {
 
     if (isValidUrl(validUrl)) {
       urlInput.value = validUrl;
-      handleUrlInput();
-      showToast('Shared link captured!', 'success');
+      showToast('Shared link captured! Saving...', 'info');
+      savePostFromUrl(validUrl);
 
       // Clean up URL search params without reloading
       window.history.replaceState({}, document.title, window.location.pathname);

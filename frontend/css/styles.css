@@ -473,6 +473,7 @@ input:focus {
 .pill-dot.youtube { background-color: var(--youtube-red); }
 .pill-dot.reddit { background-color: var(--reddit-orange); }
 .pill-dot.twitter { background-color: var(--twitter-blue); }
+.pill-dot.other { background-color: #a855f7; }
 
 .search-box input {
   width: 240px;

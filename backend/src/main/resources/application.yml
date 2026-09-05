@@ -6,6 +6,12 @@ server:
 spring:
   application:
     name: duffle-backend
+  config:
+    import:
+      - optional:file:./application-local.yml
+      - optional:file:./backend/application-local.yml
+      - optional:file:../application-local.yml
+      - optional:classpath:application-local.yml
   datasource:
     # Use environment variable if provided, fallback to H2 file DB for local dev
     url: ${SPRING_DATASOURCE_URL:jdbc:h2:file:./data/duffle;DB_CLOSE_DELAY=-1;MODE=PostgreSQL}
@@ -32,11 +38,13 @@ spring:
             enable: ${SPRING_MAIL_SMTP_STARTTLS_ENABLE:true}
 
 jwt:
-  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
   expiration: 86400000 # 24 hours in ms
 
 app:
+  security-id: ${APP_SECURITY_ID:default-security-id}
   dev-mode: true
   mail:
     from: ${APP_MAIL_FROM:noreply@duffle.com}
     enabled: ${APP_MAIL_ENABLED:true}
+

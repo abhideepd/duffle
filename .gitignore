@@ -39,3 +39,10 @@ data/
 .vscode/
 .DS_Store
 
+# Secrets & Local Environment Configuration
+application-local.yml
+application-local.properties
+application-secret.yml
+application-secret.properties
+*.env
+.env

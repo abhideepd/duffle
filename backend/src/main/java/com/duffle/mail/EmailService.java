@@ -24,6 +24,11 @@ public class EmailService {
         this.mailSender = mailSender;
     }
 
+    @jakarta.annotation.PostConstruct
+    public void init() {
+        log.info("EmailService initialized. Mail enabled: {}, From: {}", mailEnabled, fromAddress);
+    }
+
     public void sendOtpEmail(String toEmail, String otpCode) {
         if (!mailEnabled) {
             log.info("Email delivery is disabled via app.mail.enabled config.");
@@ -46,7 +51,7 @@ public class EmailService {
             mailSender.send(message);
             log.info("📧 OTP email successfully sent to {}", toEmail);
         } catch (Exception e) {
-            log.warn("⚠️ Failed to send OTP email to {}: {}", toEmail, e.getMessage());
+            log.warn("⚠️ Failed to send OTP email to {}: {}", toEmail, e.getMessage(), e);
             // Intentionally swallowed so failure to send email (e.g. SMTP unavailable in dev) does not break auth workflow
         }
     }

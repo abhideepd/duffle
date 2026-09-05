@@ -37,4 +37,13 @@ public class MetadataExtractorServiceTest {
         assertNotNull(response);
         assertEquals(Platform.REDDIT, response.getPlatform());
     }
+
+    @Test
+    void testExtractGenericOtherMetadata() {
+        String url = "https://github.com/spring-projects/spring-boot";
+        ParsePreviewResponse response = extractor.extract(url);
+
+        assertNotNull(response);
+        assertEquals(Platform.OTHER, response.getPlatform());
+    }
 }
