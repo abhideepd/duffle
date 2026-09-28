@@ -1,0 +1,7 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="32" height="32" rx="8" fill="#0f172a"/>
+  <!-- Geometric d monogram stem & loop -->
+  <path d="M16 23A7 7 0 1 1 23 16V6.5H25.5V23H23V21.5A6.96 6.96 0 0 1 16 23ZM16 11.5A4.5 4.5 0 1 0 20.5 16A4.5 4.5 0 0 0 16 11.5Z" fill="#ffffff"/>
+  <!-- Accent purple dot -->
+  <circle cx="27.5" cy="23" r="2.25" fill="#a855f7"/>
+</svg>
