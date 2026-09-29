@@ -7,6 +7,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <meta name="theme-color" content="#6366f1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Duffle">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   
   <!-- Modern Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,6 +38,16 @@
       </div>
 
       <div class="header-actions">
+        <!-- Install PWA Button -->
+        <button id="installPwaBtn" class="btn btn-secondary hidden" style="padding: 6px 14px; font-size: 0.85rem; border-radius: 9999px; gap: 6px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Install App</span>
+        </button>
+
         <!-- Offline Indicator Badge -->
         <div id="offlineBadge" class="offline-badge hidden">
           <span class="status-dot"></span> Offline Mode (Cached 50 Posts)

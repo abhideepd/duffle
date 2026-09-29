@@ -65,13 +65,41 @@ document.addEventListener('DOMContentLoaded', () => {
   handleShareTarget();
 });
 
-// Service Worker Registration
+// Service Worker & PWA Registration
+let deferredInstallPrompt = null;
+
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('js/sw.js')
-      .then(() => console.log('Service Worker Registered Successfully'))
-      .catch((err) => console.warn('Service Worker registration failed:', err));
+      .then(() => console.log('[ServiceWorker] Registered Successfully'))
+      .catch((err) => console.warn('[ServiceWorker] Registration failed:', err));
   }
+
+  // Handle native PWA Install prompt
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const installBtn = document.getElementById('installPwaBtn');
+    if (installBtn) {
+      installBtn.classList.remove('hidden');
+      installBtn.addEventListener('click', async () => {
+        installBtn.classList.add('hidden');
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          console.log(`[PWA] Install prompt outcome: ${outcome}`);
+          deferredInstallPrompt = null;
+        }
+      });
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    console.log('[PWA] Duffle app was installed successfully');
+    const installBtn = document.getElementById('installPwaBtn');
+    if (installBtn) installBtn.classList.add('hidden');
+    showToast('Duffle PWA installed successfully!', 'success');
+  });
 }
 
 // Online / Offline Status Detection
@@ -241,6 +269,14 @@ function showDashboard() {
   userPill.classList.remove('hidden');
   userEmailLabel.textContent = userEmail || 'Authenticated User';
   fetchPosts();
+
+  const pendingUrl = sessionStorage.getItem('duffle_pending_shared_url');
+  if (pendingUrl) {
+    sessionStorage.removeItem('duffle_pending_shared_url');
+    urlInput.value = pendingUrl;
+    showToast('Saving pending shared link...', 'info');
+    savePostFromUrl(pendingUrl);
+  }
 }
 
 // Fetch Posts (Online API / Offline Cache)
@@ -517,9 +553,14 @@ function handleShareTarget() {
     const validUrl = match ? match[0] : sharedUrl;
 
     if (isValidUrl(validUrl)) {
-      urlInput.value = validUrl;
-      showToast('Shared link captured! Saving...', 'info');
-      savePostFromUrl(validUrl);
+      if (token) {
+        urlInput.value = validUrl;
+        showToast('Shared link captured! Saving...', 'info');
+        savePostFromUrl(validUrl);
+      } else {
+        sessionStorage.setItem('duffle_pending_shared_url', validUrl);
+        showToast('Shared link received! Please log in to save.', 'info');
+      }
 
       // Clean up URL search params without reloading
       window.history.replaceState({}, document.title, window.location.pathname);

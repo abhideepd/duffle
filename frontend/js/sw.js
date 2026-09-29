@@ -1,11 +1,14 @@
-const CACHE_NAME = 'duffle-v1';
+const CACHE_NAME = 'duffle-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/css/styles.css',
   '/js/db.js',
   '/js/app.js',
-  '/manifest.webmanifest'
+  '/manifest.webmanifest',
+  '/favicon.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -33,19 +36,29 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Pass API requests to network, fall back to offline handling in app.js
+  // Pass API requests to network
   if (event.request.url.includes('/api/')) {
     return;
   }
 
+  // Intercept navigation requests (including Web Share Target GET parameters)
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => {
+        return caches.match('/index.html', { ignoreSearch: true });
+      })
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
       if (cachedResponse) {
         return cachedResponse;
       }
       return fetch(event.request).catch(() => {
         if (event.request.mode === 'navigate') {
-          return caches.match('/index.html');
+          return caches.match('/index.html', { ignoreSearch: true });
         }
       });
     })
