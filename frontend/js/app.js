@@ -1,6 +1,6 @@
-// Duffle - Main JavaScript Application Logic
-
-const API_BASE = 'http://localhost:8080/api';
+const API_BASE = (window.location.origin.includes('localhost:5500') || window.location.origin.includes('127.0.0.1:5500'))
+  ? 'http://localhost:8080/api'
+  : `${window.location.origin}/api`;
 
 // State
 let token = localStorage.getItem('duffle_token') || null;

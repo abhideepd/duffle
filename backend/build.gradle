@@ -39,3 +39,11 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+// Automatically copy PWA frontend files into Spring Boot static resources during build
+task copyFrontend(type: Copy) {
+    from file('../frontend')
+    into file('build/resources/main/static')
+}
+
+processResources.dependsOn copyFrontend
