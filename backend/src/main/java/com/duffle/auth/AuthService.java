@@ -5,7 +5,6 @@ import com.duffle.mail.EmailService;
 import com.duffle.security.JwtUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -20,9 +19,6 @@ public class AuthService {
     private final OtpStore otpStore;
     private final JwtUtil jwtUtil;
     private final EmailService emailService;
-
-    @Value("${app.dev-mode:true}")
-    private boolean devMode;
 
     public AuthService(UserRepository userRepository, OtpStore otpStore, JwtUtil jwtUtil, EmailService emailService) {
         this.userRepository = userRepository;
@@ -39,18 +35,10 @@ public class AuthService {
 
         // Send OTP email to the user's email address
         emailService.sendOtpEmail(cleanEmail, code);
-
-        if (devMode) {
-            log.info("🔐 DEV MODE ENABLED - OTP Code for [{}]: {}", cleanEmail, code);
-        } else {
-            log.info("OTP generated and email dispatch initiated for [{}]", cleanEmail);
-        }
+        log.info("OTP generated and email dispatch initiated for [{}]", cleanEmail);
 
         Map<String, Object> result = new HashMap<>();
         result.put("message", "OTP sent successfully to " + cleanEmail);
-        if (devMode) {
-            result.put("devOtp", code); // Included in dev mode for easy testing
-        }
         return result;
     }
 

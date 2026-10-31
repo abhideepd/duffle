@@ -32,7 +32,7 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/icons/**", "/manifest.webmanifest", "/api/auth/**", "/h2-console/**", "/error").permitAll()
+                .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/icons/**", "/manifest.webmanifest", "/api/auth/**", "/api/health", "/health", "/h2-console/**", "/error").permitAll()
                 .anyRequest().authenticated()
             )
             .headers(headers -> headers.frameOptions(frame -> frame.disable())) // allow h2 console iframe

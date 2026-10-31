@@ -130,6 +130,30 @@ input:focus {
   width: 100%;
 }
 
+.text-link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.text-link:hover {
+  opacity: 0.8;
+}
+
+.otp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--text-sub);
+  margin-bottom: 2px;
+}
+
 .btn:hover {
   opacity: 0.9;
 }
@@ -196,11 +220,6 @@ input:focus {
 .recent-item-tag {
   font-size: 0.7rem;
   color: var(--accent);
-}
-
-.dev-notice {
-  font-size: 0.75rem;
-  color: #38bdf8;
 }
 
 .status-msg {

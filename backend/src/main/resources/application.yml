@@ -1,7 +1,11 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
   servlet:
     context-path: /
+  ssl:
+    enabled: ${SSL_ENABLED:false}
+    certificate: ${SSL_CERTIFICATE:}
+    certificate-private-key: ${SSL_CERTIFICATE_PRIVATE_KEY:}
 
 spring:
   application:
@@ -43,7 +47,6 @@ jwt:
 
 app:
   security-id: ${APP_SECURITY_ID:default-security-id}
-  dev-mode: true
   mail:
     from: ${APP_MAIL_FROM:noreply@duffle.com}
     enabled: ${APP_MAIL_ENABLED:true}

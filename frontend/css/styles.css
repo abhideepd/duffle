@@ -271,15 +271,6 @@ input:focus {
   box-shadow: 0 0 0 3px var(--border-glow);
 }
 
-.dev-notice {
-  font-size: 0.85rem;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.1);
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  margin-top: 4px;
-}
-
 /* Buttons */
 .btn {
   display: inline-flex;

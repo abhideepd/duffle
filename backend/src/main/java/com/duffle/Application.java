@@ -19,6 +19,9 @@ public class Application {
     @Value("${server.port:8080}")
     private String serverPort;
 
+    @Value("${server.ssl.enabled:false}")
+    private boolean sslEnabled;
+
     @Value("${app.open-browser:true}")
     private boolean openBrowser;
 
@@ -34,7 +37,8 @@ public class Application {
             return;
         }
 
-        String appUrl = "http://localhost:" + serverPort;
+        String scheme = sslEnabled ? "https" : "http";
+        String appUrl = scheme + "://localhost:" + serverPort;
         log.info("🚀 Duffle Application is ready! Automatically opening frontend at {}", appUrl);
 
         try {

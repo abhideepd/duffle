@@ -1,6 +1,10 @@
-// Duffle Chrome Extension - Service Worker Background Script
+const DEFAULT_API_BASE = 'http://localhost:8080/api';
 
-const API_BASE = 'http://localhost:8080/api';
+async function getApiBase() {
+  const { duffle_server_url } = await chrome.storage.local.get('duffle_server_url');
+  const host = duffle_server_url && duffle_server_url.trim() ? duffle_server_url.trim() : 'http://localhost:8080';
+  return host.replace(/\/+$/, '') + '/api';
+}
 
 // Create Context Menu on installation
 chrome.runtime.onInstalled.addListener(() => {
@@ -50,7 +54,8 @@ async function savePostFromExtension(url) {
       return { success: false, error: 'Unauthenticated' };
     }
 
-    const response = await fetch(`${API_BASE}/posts`, {
+    const apiBase = await getApiBase();
+    const response = await fetch(`${apiBase}/posts`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

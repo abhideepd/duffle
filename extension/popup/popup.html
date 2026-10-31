@@ -20,6 +20,13 @@
     <span id="userStatus" class="user-status">Not Logged In</span>
   </header>
 
+  <!-- Server Settings Input -->
+  <div class="server-config" style="padding: 6px 12px; background: rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; gap: 6px; align-items: center; font-size: 0.75rem;">
+    <span style="color: #94a3b8; white-space: nowrap;">Server:</span>
+    <input type="text" id="serverUrlInput" placeholder="http://localhost:8080" style="flex: 1; padding: 3px 6px; font-size: 0.75rem; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; color: #f8fafc;">
+    <button type="button" id="saveServerUrlBtn" style="padding: 3px 8px; font-size: 0.75rem; background: #6366f1; border: none; border-radius: 4px; color: white; cursor: pointer;">Save</button>
+  </div>
+
   <main class="popup-main">
 
     <!-- Auth View (If unauthenticated) -->
@@ -33,8 +40,11 @@
       </form>
 
       <form id="popOtpForm" class="hidden">
-        <input type="text" id="popOtpInput" placeholder="6-Digit Code" maxlength="6" required>
-        <div id="popDevNotice" class="dev-notice hidden"></div>
+        <div class="otp-header">
+          <span id="popOtpTargetDesc">Enter OTP code</span>
+          <button type="button" id="popChangeEmailBtn" class="text-link">Change email</button>
+        </div>
+        <input type="text" id="popOtpInput" placeholder="6-Digit Code" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code">
         <button type="submit" id="popVerifyOtpBtn" class="btn primary">Verify Code</button>
       </form>
     </div>

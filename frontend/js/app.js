@@ -26,7 +26,6 @@ const otpForm = document.getElementById('otpForm');
 const otpInput = document.getElementById('otpInput');
 const verifyOtpBtn = document.getElementById('verifyOtpBtn');
 const changeEmailBtn = document.getElementById('changeEmailBtn');
-const devOtpNotice = document.getElementById('devOtpNotice');
 
 const clipForm = document.getElementById('clipForm');
 const urlInput = document.getElementById('urlInput');
@@ -178,12 +177,6 @@ async function handleRequestOtp(e) {
       showToast('OTP sent to your email!', 'success');
       emailForm.classList.add('hidden');
       otpForm.classList.remove('hidden');
-
-      if (data.devOtp) {
-        console.info(`[Auth Dev Mode] Received OTP code: ${data.devOtp}`);
-        devOtpNotice.textContent = `[Dev Mode] Your OTP code is: ${data.devOtp}`;
-        devOtpNotice.classList.remove('hidden');
-      }
     } else {
       console.warn(`[Auth] OTP request failed: ${data.error}`);
       showToast(data.error || 'Failed to send OTP', 'error');
@@ -241,7 +234,6 @@ function resetAuthView() {
   emailForm.classList.remove('hidden');
   otpForm.classList.add('hidden');
   otpInput.value = '';
-  devOtpNotice.classList.add('hidden');
 }
 
 function handleLogout() {

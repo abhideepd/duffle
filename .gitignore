@@ -46,3 +46,8 @@ application-secret.yml
 application-secret.properties
 *.env
 .env
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
