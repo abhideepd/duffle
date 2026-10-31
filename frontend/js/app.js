@@ -126,6 +126,14 @@ window.addEventListener('offline', () => {
 
 // Event Listeners Setup
 function setupEventListeners() {
+  // Header Actions
+  const installExtBtn = document.getElementById('installExtBtn');
+  if (installExtBtn) {
+    installExtBtn.addEventListener('click', () => {
+      showToast('Chrome Extension link coming soon!', 'info');
+    });
+  }
+
   // Auth Form Handlers
   emailForm.addEventListener('submit', handleRequestOtp);
   otpForm.addEventListener('submit', handleVerifyOtp);
