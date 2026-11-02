@@ -51,3 +51,7 @@ application-secret.properties
 *.crt
 *.p12
 *.jks
+
+# Local task and scratch notes
+[Tt]ask.md
+**/[Tt]ask.md
