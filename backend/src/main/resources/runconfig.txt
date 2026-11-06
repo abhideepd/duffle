@@ -4,3 +4,5 @@ Current Run Configuration: nohup java -Dapp.open-browser=false -jar duffle-backe
 sudo java -XX:TieredStopAtLevel=1 -Dspring.output.ansi.enabled=always -Dfile.encoding=UTF-8 -Dapp.open-browser=false -jar duffle-backend-0.0.1-SNAPSHOT.jar
 
 sudo nohup java -Dapp.open-browser=false -jar duffle-backend-0.0.1-SNAPSHOT.jar &
+
+ps -ef | grep java
