@@ -2,6 +2,9 @@
 # Automatic HTTPS via Let's Encrypt + Reverse Proxy to Spring Boot
 
 dafal.duckdns.org {
+    # Let's Encrypt contact email
+    tls abhideepd@gmail.com
+
     # Enable transparent Gzip and Zstandard compression
     encode zstd gzip
 
