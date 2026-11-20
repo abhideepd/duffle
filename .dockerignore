@@ -1,0 +1,27 @@
+# Version control & IDEs
+.git/
+.gitignore
+.idea/
+.vscode/
+.DS_Store
+
+# Gradle & Build artifacts
+**/.gradle/
+**/build/
+**/bin/
+**/out/
+
+# Local databases and runtime data
+data/
+*.db
+*.mv.db
+*.log
+
+# Sensitive secrets & local configurations (mount at runtime instead)
+application-local.properties
+application-local.yml
+**/application-local.properties
+**/application-local.yml
+temp-cert/
+extension/
+deployment/

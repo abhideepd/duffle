@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  # ---------------------------------------------------------------------------
+  # Caddy: Automatic Let's Encrypt SSL & Reverse Proxy
+  # Automatically provisions, installs, and renews SSL for dafal.duckdns.org
+  # ---------------------------------------------------------------------------
+  caddy:
+    image: caddy:2-alpine
+    container_name: duffle-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - duffle-app
+
+  # ---------------------------------------------------------------------------
+  # Duffle Application: Unified Spring Boot Backend + PWA Frontend
+  # ---------------------------------------------------------------------------
+  duffle-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: duffle-app
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      - SERVER_PORT=8080
+      - SSL_ENABLED=false
+    volumes:
+      # 1. Mount secrets & database configuration (Supabase & Gmail OTP credentials)
+      - ./backend/application-local.properties:/app/application-local.properties:ro
+      # 2. Optional local data directory
+      - ./data:/app/data
+
+volumes:
+  caddy_data:
+  caddy_config:
