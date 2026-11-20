@@ -10,6 +10,7 @@
 **/build/
 **/bin/
 **/out/
+**/gradle.properties
 
 # Local databases and runtime data
 data/
