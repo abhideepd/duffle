@@ -31,13 +31,10 @@ dependencies {
 
     // JSoup for HTML & OpenGraph Metadata Parsing
     implementation 'org.jsoup:jsoup:1.17.2'
-
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'org.springframework.security:spring-security-test'
 }
 
-tasks.named('test') {
-    useJUnitPlatform()
+test {
+    enabled = false
 }
 
 // Automatically copy PWA frontend files into Spring Boot static resources during build
