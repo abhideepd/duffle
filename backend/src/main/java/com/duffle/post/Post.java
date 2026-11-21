@@ -14,7 +14,7 @@ public class Post {
     @Column(nullable = false)
     private Long userId;
 
-    @Column(nullable = false, length = 2048)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String url;
 
     @Enumerated(EnumType.STRING)
@@ -30,7 +30,7 @@ public class Post {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(length = 2048)
+    @Column(columnDefinition = "TEXT")
     private String thumbnailUrl;
 
     @Column(columnDefinition = "TEXT")
@@ -44,12 +44,12 @@ public class Post {
     public Post(Long userId, String url, Platform platform, String title, String author,
                 String description, String thumbnailUrl, String contentHtml) {
         this.userId = userId;
-        this.url = truncate(url, 2048);
+        this.url = url != null ? url.trim() : null;
         this.platform = platform;
         this.title = sanitizeTitle(title);
         this.author = truncate(author, 256);
         this.description = description;
-        this.thumbnailUrl = truncate(thumbnailUrl, 2048);
+        this.thumbnailUrl = thumbnailUrl != null ? thumbnailUrl.trim() : null;
         this.contentHtml = contentHtml;
         this.createdAt = LocalDateTime.now();
     }
@@ -71,7 +71,7 @@ public class Post {
     }
 
     public void setUrl(String url) {
-        this.url = truncate(url, 2048);
+        this.url = url != null ? url.trim() : null;
     }
 
     public Platform getPlatform() {
@@ -111,7 +111,7 @@ public class Post {
     }
 
     public void setThumbnailUrl(String thumbnailUrl) {
-        this.thumbnailUrl = truncate(thumbnailUrl, 2048);
+        this.thumbnailUrl = thumbnailUrl != null ? thumbnailUrl.trim() : null;
     }
 
     public String getContentHtml() {
