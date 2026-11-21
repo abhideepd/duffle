@@ -4,8 +4,10 @@ Tasks
 - [ ] Include this share feature, in ios as well, similar to how its present in android.
 - Include a custom filter feature, where in users can add filters to whatever they have saved in their repo, kind of like hash tags or something like personal hash tags.
 - convert frontend to angular
-- stories like feature for my contents
+- stories like feature for my contents like tiktok and insta
 - social or community or recomendations feature, where with the same hashtag, you can see what other people are viewing
+- people connecting or dating with each other based on their online habits
+- people can kind of look into other's online habits
 
 
 In Progress:
