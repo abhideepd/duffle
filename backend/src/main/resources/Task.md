@@ -8,6 +8,7 @@ Tasks
 - social or community or recomendations feature, where with the same hashtag, you can see what other people are viewing
 - people connecting or dating with each other based on their online habits
 - people can kind of look into other's online habits
+- I want a summary of what I have liked over mail
 
 
 In Progress:

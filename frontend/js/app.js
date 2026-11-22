@@ -130,7 +130,7 @@ function setupEventListeners() {
   const installExtBtn = document.getElementById('installExtBtn');
   if (installExtBtn) {
     installExtBtn.addEventListener('click', () => {
-      showToast('Chrome Extension link coming soon!', 'info');
+      showToast('Chrome Extension: Load unpacked from your /extension folder in chrome://extensions', 'info');
     });
   }
 

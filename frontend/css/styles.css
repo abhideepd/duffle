@@ -846,3 +846,13 @@ input:focus {
 .text-link-btn:hover {
   opacity: 1;
 }
+
+/* Hide Extension button ONLY when running inside the installed PWA or on small mobile screens */
+@media all and (display-mode: standalone), 
+       all and (display-mode: fullscreen), 
+       all and (display-mode: minimal-ui), 
+       (max-width: 640px) {
+  #installExtBtn {
+    display: none !important;
+  }
+}
