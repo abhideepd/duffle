@@ -67,6 +67,49 @@ document.addEventListener('DOMContentLoaded', () => {
 // Service Worker & PWA Registration
 let deferredInstallPrompt = null;
 
+function isRunningInPWA() {
+  return window.matchMedia('(display-mode: standalone)').matches ||
+         window.matchMedia('(display-mode: fullscreen)').matches ||
+         window.matchMedia('(display-mode: minimal-ui)').matches ||
+         (window.navigator.standalone === true) ||
+         (document.referrer && document.referrer.includes('android-app://'));
+}
+
+function detectUserPlatform() {
+  const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /android/i.test(ua);
+  if (isIOS) return 'ios';
+  if (isAndroid) return 'android';
+  return 'desktop';
+}
+
+function showPwaInstallModal(tab) {
+  const modal = document.getElementById('pwaInstallModal');
+  if (!modal) return;
+  switchInstallTab(tab || detectUserPlatform());
+  modal.classList.remove('hidden');
+}
+
+function closePwaInstallModal() {
+  const modal = document.getElementById('pwaInstallModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function switchInstallTab(tabKey) {
+  document.querySelectorAll('.install-tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabKey);
+  });
+
+  const iosContent = document.getElementById('tabContentIos');
+  const androidContent = document.getElementById('tabContentAndroid');
+  const desktopContent = document.getElementById('tabContentDesktop');
+
+  if (iosContent) iosContent.classList.toggle('hidden', tabKey !== 'ios');
+  if (androidContent) androidContent.classList.toggle('hidden', tabKey !== 'android');
+  if (desktopContent) desktopContent.classList.toggle('hidden', tabKey !== 'desktop');
+}
+
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('js/sw.js')
@@ -78,18 +121,10 @@ function registerServiceWorker() {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
+    console.log('[PWA] beforeinstallprompt event captured');
     const installBtn = document.getElementById('installPwaBtn');
-    if (installBtn) {
+    if (installBtn && !isRunningInPWA()) {
       installBtn.classList.remove('hidden');
-      installBtn.addEventListener('click', async () => {
-        installBtn.classList.add('hidden');
-        if (deferredInstallPrompt) {
-          deferredInstallPrompt.prompt();
-          const { outcome } = await deferredInstallPrompt.userChoice;
-          console.log(`[PWA] Install prompt outcome: ${outcome}`);
-          deferredInstallPrompt = null;
-        }
-      });
     }
   });
 
@@ -97,8 +132,19 @@ function registerServiceWorker() {
     console.log('[PWA] Duffle app was installed successfully');
     const installBtn = document.getElementById('installPwaBtn');
     if (installBtn) installBtn.classList.add('hidden');
+    closePwaInstallModal();
     showToast('Duffle PWA installed successfully!', 'success');
   });
+
+  // Ensure button visibility reflects current display mode
+  const installBtn = document.getElementById('installPwaBtn');
+  if (installBtn) {
+    if (isRunningInPWA()) {
+      installBtn.classList.add('hidden');
+    } else {
+      installBtn.classList.remove('hidden');
+    }
+  }
 }
 
 // Online / Offline Status Detection
@@ -133,6 +179,53 @@ function setupEventListeners() {
       showToast('Chrome Extension: Load unpacked from your /extension folder in chrome://extensions', 'info');
     });
   }
+
+  // PWA Install Button Handler
+  const installPwaBtn = document.getElementById('installPwaBtn');
+  if (installPwaBtn) {
+    installPwaBtn.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          console.log(`[PWA] Install prompt outcome: ${outcome}`);
+          if (outcome === 'accepted') {
+            installPwaBtn.classList.add('hidden');
+          }
+        } catch (err) {
+          console.warn('[PWA] Error launching prompt:', err);
+          showPwaInstallModal();
+        }
+        deferredInstallPrompt = null;
+      } else {
+        // Fallback for iOS Safari, Mac Safari, or browsers without active prompt
+        showPwaInstallModal();
+      }
+    });
+  }
+
+  // PWA Install Modal Controls
+  const closeInstallModalBtn = document.getElementById('closeInstallModalBtn');
+  const dismissInstallModalBtn = document.getElementById('dismissInstallModalBtn');
+  const pwaInstallModal = document.getElementById('pwaInstallModal');
+
+  if (closeInstallModalBtn) closeInstallModalBtn.addEventListener('click', closePwaInstallModal);
+  if (dismissInstallModalBtn) dismissInstallModalBtn.addEventListener('click', closePwaInstallModal);
+
+  if (pwaInstallModal) {
+    pwaInstallModal.addEventListener('click', (e) => {
+      if (e.target === pwaInstallModal) closePwaInstallModal();
+    });
+  }
+
+  document.querySelectorAll('.install-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchInstallTab(btn.dataset.tab));
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closePwaInstallModal();
+  });
+
 
   // Auth Form Handlers
   emailForm.addEventListener('submit', handleRequestOtp);
