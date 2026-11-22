@@ -164,8 +164,8 @@ public class MetadataExtractorService {
         try {
             log.debug("Fetching Facebook OpenGraph metadata for {}", url);
             Document ogDoc = Jsoup.connect(url)
-                    .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-                    .timeout(4000)
+                    .userAgent("facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)")
+                    .timeout(5000)
                     .get();
 
             title = getMeta(ogDoc, "og:title", title);
@@ -173,7 +173,16 @@ public class MetadataExtractorService {
             description = getMeta(ogDoc, "og:description", description);
             thumbnailUrl = getMeta(ogDoc, "og:image", thumbnailUrl);
         } catch (Exception e) {
-            log.warn("Facebook metadata extraction failed for {}: {}", url, e.getMessage());
+            log.warn("Facebook metadata extraction failed ({}), attempting Mozilla/5.0 fallback for {}", e.getMessage(), url);
+            try {
+                Document doc = Jsoup.connect(url).userAgent("Mozilla/5.0").timeout(4000).get();
+                title = getMeta(doc, "og:title", title);
+                author = getMeta(doc, "og:site_name", author);
+                description = getMeta(doc, "og:description", description);
+                thumbnailUrl = getMeta(doc, "og:image", thumbnailUrl);
+            } catch (Exception ex) {
+                log.warn("Facebook fallback extraction also failed: {}", ex.getMessage());
+            }
         }
 
         return new ParsePreviewResponse(url, Platform.FACEBOOK, title, author, description, thumbnailUrl, embedHtml);
@@ -190,8 +199,8 @@ public class MetadataExtractorService {
         try {
             log.debug("Fetching Instagram OpenGraph metadata for {}", url);
             Document ogDoc = Jsoup.connect(url)
-                    .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-                    .timeout(4000)
+                    .userAgent("facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)")
+                    .timeout(5000)
                     .get();
 
             title = getMeta(ogDoc, "og:title", title);
@@ -199,7 +208,16 @@ public class MetadataExtractorService {
             description = getMeta(ogDoc, "og:description", description);
             thumbnailUrl = getMeta(ogDoc, "og:image", thumbnailUrl);
         } catch (Exception e) {
-            log.warn("Instagram metadata extraction failed for {}: {}", url, e.getMessage());
+            log.warn("Instagram metadata extraction failed ({}), attempting Mozilla/5.0 fallback for {}", e.getMessage(), url);
+            try {
+                Document doc = Jsoup.connect(url).userAgent("Mozilla/5.0").timeout(4000).get();
+                title = getMeta(doc, "og:title", title);
+                author = getMeta(doc, "og:site_name", author);
+                description = getMeta(doc, "og:description", description);
+                thumbnailUrl = getMeta(doc, "og:image", thumbnailUrl);
+            } catch (Exception ex) {
+                log.warn("Instagram fallback extraction also failed: {}", ex.getMessage());
+            }
         }
 
         return new ParsePreviewResponse(url, Platform.INSTAGRAM, title, author, description, thumbnailUrl, embedHtml);
