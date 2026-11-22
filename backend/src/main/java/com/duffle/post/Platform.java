@@ -4,5 +4,7 @@ public enum Platform {
     YOUTUBE,
     TWITTER,
     REDDIT,
+    FACEBOOK,
+    INSTAGRAM,
     OTHER
 }

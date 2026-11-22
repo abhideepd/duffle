@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Duffle - Save YouTube, Reddit & Twitter",
+  "name": "Duffle - Save YouTube, Reddit, Twitter, Facebook & IG",
   "version": "1.0.0",
-  "description": "Clip and save YouTube videos, Twitter posts, and Reddit links directly to your Duffle library.",
+  "description": "Clip and save YouTube videos, Twitter posts, Reddit links, Facebook and Instagram directly to your Duffle library.",
   "permissions": [
     "storage",
     "contextMenus",

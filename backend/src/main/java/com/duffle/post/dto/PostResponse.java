@@ -24,7 +24,16 @@ public class PostResponse {
         this.id = post.getId();
         this.userId = post.getUserId();
         this.url = post.getUrl();
-        this.platform = post.getPlatform();
+        Platform p = post.getPlatform();
+        if (p == Platform.OTHER && this.url != null) {
+            String u = this.url.toLowerCase();
+            if (u.contains("facebook.com") || u.contains("fb.watch") || u.contains("fb.com")) {
+                p = Platform.FACEBOOK;
+            } else if (u.contains("instagram.com") || u.contains("instagr.am")) {
+                p = Platform.INSTAGRAM;
+            }
+        }
+        this.platform = p;
         this.title = post.getTitle();
         this.author = post.getAuthor();
         this.description = post.getDescription();

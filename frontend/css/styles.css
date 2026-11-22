@@ -19,6 +19,8 @@
   --youtube-red: #ff0000;
   --reddit-orange: #ff4500;
   --twitter-blue: #1d9bf0;
+  --facebook-blue: #1877f2;
+  --instagram-pink: #e1306c;
   --other-purple: #a855f7;
 
   --radius-sm: 8px;
@@ -464,6 +466,8 @@ input:focus {
 .pill-dot.youtube { background-color: var(--youtube-red); }
 .pill-dot.reddit { background-color: var(--reddit-orange); }
 .pill-dot.twitter { background-color: var(--twitter-blue); }
+.pill-dot.facebook { background-color: var(--facebook-blue); }
+.pill-dot.instagram { background-color: var(--instagram-pink); }
 .pill-dot.other { background-color: #a855f7; }
 
 .search-box input {
@@ -535,6 +539,8 @@ input:focus {
 .platform-tag.YOUTUBE { background: rgba(255, 0, 0, 0.85); }
 .platform-tag.REDDIT { background: rgba(255, 69, 0, 0.85); }
 .platform-tag.TWITTER { background: rgba(29, 155, 240, 0.85); }
+.platform-tag.FACEBOOK { background: rgba(24, 119, 242, 0.85); }
+.platform-tag.INSTAGRAM { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); }
 .platform-tag.OTHER { background: rgba(168, 85, 247, 0.85); }
 
 .card-body {

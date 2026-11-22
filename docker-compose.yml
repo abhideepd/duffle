@@ -36,7 +36,9 @@ services:
     volumes:
       # 1. Mount secrets & database configuration (Supabase & Gmail OTP credentials)
       - ./backend/application-local.properties:/app/application-local.properties:ro
-      # 2. Optional local data directory
+      # 2. Mount logs directory to host machine for easy inspection
+      - ./logs:/app/logs
+      # 3. Optional local data directory
       - ./data:/app/data
 
 volumes:

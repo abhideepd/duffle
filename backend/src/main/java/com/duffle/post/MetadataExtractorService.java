@@ -41,6 +41,12 @@ public class MetadataExtractorService {
         } else if (url.contains("reddit.com") || url.contains("redd.it")) {
             log.debug("Detected REDDIT platform for URL: {}", url);
             return extractReddit(url);
+        } else if (url.contains("facebook.com") || url.contains("fb.watch") || url.contains("fb.com")) {
+            log.debug("Detected FACEBOOK platform for URL: {}", url);
+            return extractFacebook(url);
+        } else if (url.contains("instagram.com") || url.contains("instagr.am")) {
+            log.debug("Detected INSTAGRAM platform for URL: {}", url);
+            return extractInstagram(url);
         } else {
             log.debug("Detected GENERIC platform for URL: {}", url);
             return extractGeneric(url);
@@ -145,6 +151,58 @@ public class MetadataExtractorService {
         }
 
         return new ParsePreviewResponse(url, Platform.REDDIT, title, author, description, thumbnailUrl, embedHtml);
+    }
+
+    private ParsePreviewResponse extractFacebook(String url) {
+        String defaultTitle = url.contains("/reel/") ? "Facebook Reel" : "Facebook Post";
+        String title = defaultTitle;
+        String author = "Facebook";
+        String description = "Saved Facebook content";
+        String thumbnailUrl = "";
+        String embedHtml = "";
+
+        try {
+            log.debug("Fetching Facebook OpenGraph metadata for {}", url);
+            Document ogDoc = Jsoup.connect(url)
+                    .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+                    .timeout(4000)
+                    .get();
+
+            title = getMeta(ogDoc, "og:title", title);
+            author = getMeta(ogDoc, "og:site_name", author);
+            description = getMeta(ogDoc, "og:description", description);
+            thumbnailUrl = getMeta(ogDoc, "og:image", thumbnailUrl);
+        } catch (Exception e) {
+            log.warn("Facebook metadata extraction failed for {}: {}", url, e.getMessage());
+        }
+
+        return new ParsePreviewResponse(url, Platform.FACEBOOK, title, author, description, thumbnailUrl, embedHtml);
+    }
+
+    private ParsePreviewResponse extractInstagram(String url) {
+        String defaultTitle = url.contains("/reel/") || url.contains("/reels/") ? "Instagram Reel" : "Instagram Post";
+        String title = defaultTitle;
+        String author = "Instagram";
+        String description = "Saved Instagram content";
+        String thumbnailUrl = "";
+        String embedHtml = "";
+
+        try {
+            log.debug("Fetching Instagram OpenGraph metadata for {}", url);
+            Document ogDoc = Jsoup.connect(url)
+                    .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+                    .timeout(4000)
+                    .get();
+
+            title = getMeta(ogDoc, "og:title", title);
+            author = getMeta(ogDoc, "og:site_name", author);
+            description = getMeta(ogDoc, "og:description", description);
+            thumbnailUrl = getMeta(ogDoc, "og:image", thumbnailUrl);
+        } catch (Exception e) {
+            log.warn("Instagram metadata extraction failed for {}: {}", url, e.getMessage());
+        }
+
+        return new ParsePreviewResponse(url, Platform.INSTAGRAM, title, author, description, thumbnailUrl, embedHtml);
     }
 
     private ParsePreviewResponse extractGeneric(String url) {
