@@ -160,6 +160,48 @@ function setupEventListeners() {
     searchQuery = e.target.value.toLowerCase().trim();
     renderPosts();
   });
+
+  // Quick Share Target Overlay Controls
+  const shareDoneBtn = document.getElementById('shareDoneBtn');
+  if (shareDoneBtn) {
+    shareDoneBtn.addEventListener('click', () => {
+      closeShareWindow();
+      setTimeout(() => {
+        const shareOverlay = document.getElementById('shareTargetOverlay');
+        if (shareOverlay) shareOverlay.classList.add('hidden');
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }, 300);
+    });
+  }
+
+  const shareDismissBtn = document.getElementById('shareDismissBtn');
+  if (shareDismissBtn) {
+    shareDismissBtn.addEventListener('click', () => {
+      closeShareWindow();
+      setTimeout(() => {
+        const shareOverlay = document.getElementById('shareTargetOverlay');
+        if (shareOverlay) shareOverlay.classList.add('hidden');
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }, 300);
+    });
+  }
+
+  const shareRetryBtn = document.getElementById('shareRetryBtn');
+  if (shareRetryBtn) {
+    shareRetryBtn.addEventListener('click', () => {
+      handleShareTarget();
+    });
+  }
+
+  const shareOpenAppBtn = document.getElementById('shareOpenAppBtn');
+  if (shareOpenAppBtn) {
+    shareOpenAppBtn.addEventListener('click', () => {
+      const shareOverlay = document.getElementById('shareTargetOverlay');
+      if (shareOverlay) shareOverlay.classList.add('hidden');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      if (token) fetchPosts();
+    });
+  }
 }
 
 // Auth Handlers
@@ -542,30 +584,116 @@ async function handleClipboardPaste() {
   }
 }
 
-// Web Share Target Handler
-function handleShareTarget() {
+// Web Share Target Handler (Quick-Save Background Mode)
+let pendingShareUrl = null;
+
+async function handleShareTarget() {
   const params = new URLSearchParams(window.location.search);
   const sharedUrl = params.get('url') || params.get('text') || params.get('title');
 
-  if (sharedUrl) {
-    // Extract valid URL from shared text string
-    const match = sharedUrl.match(/(https?:\/\/[^\s]+)/g);
-    const validUrl = match ? match[0] : sharedUrl;
+  if (!sharedUrl) return;
 
-    if (isValidUrl(validUrl)) {
-      if (token) {
-        urlInput.value = validUrl;
-        showToast('Shared link captured! Saving...', 'info');
-        savePostFromUrl(validUrl);
-      } else {
-        sessionStorage.setItem('duffle_pending_shared_url', validUrl);
-        showToast('Shared link received! Please log in to save.', 'info');
+  const match = sharedUrl.match(/(https?:\/\/[^\s]+)/g);
+  const validUrl = match ? match[0] : sharedUrl;
+
+  if (!isValidUrl(validUrl)) return;
+  pendingShareUrl = validUrl;
+
+  const shareOverlay = document.getElementById('shareTargetOverlay');
+  const shareSavingState = document.getElementById('shareSavingState');
+  const shareSuccessState = document.getElementById('shareSuccessState');
+  const shareErrorState = document.getElementById('shareErrorState');
+  const shareTargetUrl = document.getElementById('shareTargetUrl');
+  const shareSavedTitle = document.getElementById('shareSavedTitle');
+  const shareErrorMsg = document.getElementById('shareErrorMsg');
+  const shareErrorTitle = document.getElementById('shareErrorTitle');
+
+  // Activate Quick-Share Overlay immediately (keeps the full dashboard hidden)
+  if (shareOverlay) {
+    shareOverlay.classList.remove('hidden');
+    if (shareSavingState) shareSavingState.classList.remove('hidden');
+    if (shareSuccessState) shareSuccessState.classList.add('hidden');
+    if (shareErrorState) shareErrorState.classList.add('hidden');
+    if (shareTargetUrl) shareTargetUrl.textContent = validUrl;
+  }
+
+  // If unauthenticated
+  if (!token) {
+    sessionStorage.setItem('duffle_pending_shared_url', validUrl);
+    if (shareSavingState) shareSavingState.classList.add('hidden');
+    if (shareErrorState) {
+      shareErrorState.classList.remove('hidden');
+      if (shareErrorTitle) shareErrorTitle.textContent = 'Login Required';
+      if (shareErrorMsg) shareErrorMsg.textContent = 'Please log in to Duffle to save shared posts.';
+    }
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/posts', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ url: validUrl })
+    });
+
+    if (res.ok) {
+      const saved = await res.json();
+      console.info('[Duffle Share] Successfully saved:', saved.title);
+
+      if (window.duffleDB) {
+        await window.duffleDB.savePost(saved);
       }
 
-      // Clean up URL search params without reloading
-      window.history.replaceState({}, document.title, window.location.pathname);
+      if (shareSavingState) shareSavingState.classList.add('hidden');
+      if (shareSuccessState) {
+        shareSuccessState.classList.remove('hidden');
+        if (shareSavedTitle) shareSavedTitle.textContent = saved.title;
+      }
+
+      // Auto-disappear / return to Facebook/Reddit after 900ms
+      setTimeout(() => {
+        closeShareWindow();
+      }, 900);
+
+    } else {
+      let errText = 'Failed to save post.';
+      try {
+        const errJson = await res.json();
+        errText = errJson.error || errJson.message || errText;
+      } catch (_) {}
+
+      if (shareSavingState) shareSavingState.classList.add('hidden');
+      if (shareErrorState) {
+        shareErrorState.classList.remove('hidden');
+        if (shareErrorTitle) shareErrorTitle.textContent = 'Save Failed';
+        if (shareErrorMsg) shareErrorMsg.textContent = errText;
+      }
+    }
+  } catch (err) {
+    console.error('[Duffle Share] Network error:', err);
+    if (shareSavingState) shareSavingState.classList.add('hidden');
+    if (shareErrorState) {
+      shareErrorState.classList.remove('hidden');
+      if (shareErrorTitle) shareErrorTitle.textContent = 'Network Error';
+      if (shareErrorMsg) shareErrorMsg.textContent = 'Could not connect to Duffle server.';
     }
   }
+}
+
+function closeShareWindow() {
+  // 1. Attempt window.close() (works for Android intent/WebAPK windows)
+  window.close();
+
+  // 2. Attempt history.back() (returns to calling app)
+  history.back();
+
+  // 3. Fallback: clean URL query params if browser requires manual tap
+  setTimeout(() => {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }, 400);
 }
 
 // Toast Notifications

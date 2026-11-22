@@ -18,3 +18,6 @@ In Progress:
 Completed
 - [ ] HTTPs
 - [ ] Include the feature, where in, android user can use the 'share' feature to save their stuff
+
+git pull origin main
+docker compose up -d --build duffle-app

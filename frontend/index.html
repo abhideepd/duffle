@@ -213,6 +213,56 @@
 
   </main>
 
+  <!-- Quick Share Target Overlay (Minimal quick save screen that auto-closes) -->
+  <div id="shareTargetOverlay" class="share-overlay hidden">
+    <div class="share-dialog glass-panel">
+      <div class="share-dialog-header">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 18A5.5 5.5 0 1 1 17.5 12.5V5H19.5V18H17.5V16.8A5.47 5.47 0 0 1 12 18ZM12 9A3.5 3.5 0 1 0 15.5 12.5A3.5 3.5 0 0 0 12 9Z" fill="currentColor"/>
+            <circle cx="21" cy="18" r="1.75" fill="#a855f7"/>
+          </svg>
+        </div>
+        <span class="share-title">Duffle Quick Save</span>
+      </div>
+
+      <!-- State 1: Saving -->
+      <div id="shareSavingState" class="share-state">
+        <div class="share-spinner"></div>
+        <h4 style="margin: 8px 0 4px; font-weight: 600;">Saving to Duffle...</h4>
+        <div id="shareTargetUrl" class="share-url"></div>
+      </div>
+
+      <!-- State 2: Success -->
+      <div id="shareSuccessState" class="share-state hidden">
+        <div class="share-icon-check">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <h4 style="margin: 10px 0 4px; font-weight: 700; color: #10b981;">Saved to Duffle!</h4>
+        <div id="shareSavedTitle" class="share-post-title"></div>
+        <div class="share-hint">Returning to your app...</div>
+        <button id="shareDoneBtn" class="btn btn-primary full-width" style="margin-top: 14px;">Done</button>
+      </div>
+
+      <!-- State 3: Error / Unauthenticated -->
+      <div id="shareErrorState" class="share-state hidden">
+        <div class="share-icon-error">✕</div>
+        <h4 id="shareErrorTitle" style="margin: 10px 0 4px; font-weight: 600; color: #ef4444;">Could Not Save</h4>
+        <div id="shareErrorMsg" class="share-error-desc">Failed to save link.</div>
+        <div style="display: flex; gap: 8px; width: 100%; margin-top: 14px;">
+          <button id="shareRetryBtn" class="btn btn-primary" style="flex: 1;">Retry</button>
+          <button id="shareDismissBtn" class="btn btn-secondary" style="flex: 1;">Close</button>
+        </div>
+      </div>
+
+      <div class="share-footer">
+        <button id="shareOpenAppBtn" class="text-link-btn">Open Full Library</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification System -->
   <div id="toastContainer" class="toast-container"></div>
 
