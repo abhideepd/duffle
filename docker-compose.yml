@@ -3,7 +3,7 @@ version: '3.8'
 services:
   # ---------------------------------------------------------------------------
   # Caddy: Automatic Let's Encrypt SSL & Reverse Proxy
-  # Automatically provisions, installs, and renews SSL for dafal.duckdns.org
+  # Automatically provisions, installs, and renews SSL for rel8.fyi & www.rel8.fyi
   # ---------------------------------------------------------------------------
   caddy:
     image: caddy:2-alpine
