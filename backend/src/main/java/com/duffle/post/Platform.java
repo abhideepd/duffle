@@ -6,5 +6,7 @@ public enum Platform {
     REDDIT,
     FACEBOOK,
     INSTAGRAM,
+    AMAZON,
+    FLIPKART,
     OTHER
 }

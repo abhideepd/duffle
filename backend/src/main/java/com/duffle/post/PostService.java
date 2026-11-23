@@ -1,5 +1,6 @@
 package com.duffle.post;
 
+import com.duffle.extractor.MetadataExtractorService;
 import com.duffle.post.dto.CreatePostRequest;
 import com.duffle.post.dto.ParsePreviewResponse;
 import com.duffle.post.dto.PostResponse;

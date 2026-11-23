@@ -647,6 +647,8 @@ input:focus {
 .platform-tag.TWITTER { background: rgba(29, 155, 240, 0.85); }
 .platform-tag.FACEBOOK { background: rgba(24, 119, 242, 0.85); }
 .platform-tag.INSTAGRAM { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); }
+.platform-tag.AMAZON { background: linear-gradient(135deg, #ff9900 0%, #e67a00 100%); color: #111; font-weight: 800; }
+.platform-tag.FLIPKART { background: linear-gradient(135deg, #2874f0 0%, #004bba 100%); }
 .platform-tag.OTHER { background: rgba(168, 85, 247, 0.85); }
 
 .card-body {

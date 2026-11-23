@@ -31,6 +31,10 @@ public class PostResponse {
                 p = Platform.FACEBOOK;
             } else if (u.contains("instagram.com") || u.contains("instagr.am")) {
                 p = Platform.INSTAGRAM;
+            } else if (u.contains("amazon.") || u.contains("amzn.to") || u.contains("amzn.in")) {
+                p = Platform.AMAZON;
+            } else if (u.contains("flipkart.com") || u.contains("dl.flipkart.com") || u.contains("fkrt.it") || u.contains("fkrt.co")) {
+                p = Platform.FLIPKART;
             }
         }
         this.platform = p;
