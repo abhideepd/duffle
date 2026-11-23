@@ -183,35 +183,11 @@ window.addEventListener('offline', () => {
 
 // Event Listeners Setup
 function setupEventListeners() {
-  // Header Actions
-  const installExtBtn = document.getElementById('installExtBtn');
-  if (installExtBtn) {
-    installExtBtn.addEventListener('click', () => {
-      showToast('Chrome Extension: Load unpacked from your /extension folder in chrome://extensions', 'info');
-    });
-  }
-
-  // PWA Install Button Handler
+  // Install Button Handler -> Open Multi-Platform Download Hub
   const installPwaBtn = document.getElementById('installPwaBtn');
   if (installPwaBtn) {
-    installPwaBtn.addEventListener('click', async () => {
-      if (deferredInstallPrompt) {
-        try {
-          deferredInstallPrompt.prompt();
-          const { outcome } = await deferredInstallPrompt.userChoice;
-          console.log(`[PWA] Install prompt outcome: ${outcome}`);
-          if (outcome === 'accepted') {
-            installPwaBtn.classList.add('hidden');
-          }
-        } catch (err) {
-          console.warn('[PWA] Error launching prompt:', err);
-          showPwaInstallModal();
-        }
-        deferredInstallPrompt = null;
-      } else {
-        // Fallback for iOS Safari, Mac Safari, or browsers without active prompt
-        showPwaInstallModal();
-      }
+    installPwaBtn.addEventListener('click', () => {
+      window.location.href = 'install.html';
     });
   }
 
