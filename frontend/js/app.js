@@ -418,7 +418,12 @@ function showDashboard() {
   const initial = username ? username.charAt(0).toUpperCase() : 'U';
 
   if (userNameLabel) userNameLabel.textContent = `@${username}`;
-  if (userEmailLabel) userEmailLabel.textContent = userEmail || '';
+  if (userEmailLabel) {
+    userEmailLabel.textContent = userEmail || '';
+    if (isRunningInPWA()) {
+      userEmailLabel.style.display = 'none';
+    }
+  }
   if (userAvatar) userAvatar.textContent = initial;
   if (welcomeUsername) welcomeUsername.textContent = `@${username}`;
   if (userPill) userPill.title = userEmail ? `Logged in as ${userEmail}` : 'Account profile';

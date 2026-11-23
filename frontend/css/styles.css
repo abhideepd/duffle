@@ -173,12 +173,20 @@ body {
 }
 
 .user-email-sub {
+  display: none; /* Hidden by default on mobile devices */
   font-size: 0.7rem;
   color: var(--text-muted);
-  max-width: 140px;
+  max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Only show email address on desktop / wide screens */
+@media (min-width: 768px) {
+  .user-email-sub {
+    display: block;
+  }
 }
 
 .hero-welcome-badge {
@@ -915,11 +923,13 @@ input:focus {
   opacity: 1;
 }
 
-/* Hide Install App button ONLY when running inside the installed PWA */
+/* Hide Install App button & Email address ONLY when running inside the installed PWA */
 @media all and (display-mode: standalone), 
        all and (display-mode: fullscreen), 
        all and (display-mode: minimal-ui) {
-  #installPwaBtn {
+  #installPwaBtn,
+  .user-email-sub,
+  #userEmailLabel {
     display: none !important;
   }
 }
