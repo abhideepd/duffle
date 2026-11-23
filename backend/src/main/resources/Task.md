@@ -24,3 +24,4 @@ Completed
 
 git pull origin main
 docker compose up -d --build duffle-app
+docker compose restart caddy

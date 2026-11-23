@@ -14,9 +14,20 @@ let currentPreview = null;
 const authSection = document.getElementById('authSection');
 const dashboardSection = document.getElementById('dashboardSection');
 const userPill = document.getElementById('userPill');
+const userAvatar = document.getElementById('userAvatar');
+const userNameLabel = document.getElementById('userNameLabel');
 const userEmailLabel = document.getElementById('userEmailLabel');
+const welcomeUsername = document.getElementById('welcomeUsername');
 const logoutBtn = document.getElementById('logoutBtn');
 const offlineBadge = document.getElementById('offlineBadge');
+
+// Helper to extract username from email (everything before @)
+function extractUsername(email) {
+  if (!email) return 'user';
+  const clean = email.trim();
+  const atIdx = clean.indexOf('@');
+  return atIdx > 0 ? clean.substring(0, atIdx) : clean;
+}
 
 const emailForm = document.getElementById('emailForm');
 const emailInput = document.getElementById('emailInput');
@@ -402,7 +413,16 @@ function showDashboard() {
   authSection.classList.add('hidden');
   dashboardSection.classList.remove('hidden');
   userPill.classList.remove('hidden');
-  userEmailLabel.textContent = userEmail || 'Authenticated User';
+
+  const username = extractUsername(userEmail);
+  const initial = username ? username.charAt(0).toUpperCase() : 'U';
+
+  if (userNameLabel) userNameLabel.textContent = `@${username}`;
+  if (userEmailLabel) userEmailLabel.textContent = userEmail || '';
+  if (userAvatar) userAvatar.textContent = initial;
+  if (welcomeUsername) welcomeUsername.textContent = `@${username}`;
+  if (userPill) userPill.title = userEmail ? `Logged in as ${userEmail}` : 'Account profile';
+
   fetchPosts();
 
   const pendingUrl = sessionStorage.getItem('duffle_pending_shared_url');
