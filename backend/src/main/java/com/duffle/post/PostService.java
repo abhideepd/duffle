@@ -26,9 +26,12 @@ public class PostService {
         this.metadataExtractorService = metadataExtractorService;
     }
 
+    private static final java.util.regex.Pattern URL_PATTERN = java.util.regex.Pattern.compile("https?://\\S+");
+
     @Transactional
     public PostResponse savePost(Long userId, CreatePostRequest request) {
-        String url = request.getUrl().trim();
+        String raw = request.getUrl() != null ? request.getUrl().trim() : "";
+        String url = extractCleanUrl(raw);
 
         // Check if post is already saved by user
         Optional<Post> existing = postRepository.findByUserIdAndUrl(userId, url);
@@ -75,9 +78,19 @@ public class PostService {
         return false;
     }
 
-    public ParsePreviewResponse previewUrl(String url) {
+    public ParsePreviewResponse previewUrl(String rawUrl) {
+        String url = extractCleanUrl(rawUrl != null ? rawUrl.trim() : "");
         log.debug("Generating URL preview for: {}", url);
         return metadataExtractorService.extract(url);
+    }
+
+    private String extractCleanUrl(String input) {
+        if (input == null || input.isBlank()) return "";
+        java.util.regex.Matcher m = URL_PATTERN.matcher(input);
+        if (m.find()) {
+            return m.group(0).replaceAll("[\\)\\]\\.,]+$", "").trim();
+        }
+        return input.trim();
     }
 }
 

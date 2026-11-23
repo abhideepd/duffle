@@ -535,7 +535,7 @@ function createPostCardHTML(post) {
 
 // Live URL Input Preview
 async function handleUrlInput() {
-  const url = urlInput.value.trim();
+  const url = extractUrlFromText(urlInput.value);
   if (!url || !isValidUrl(url)) {
     previewCard.classList.add('hidden');
     currentPreview = null;
@@ -565,7 +565,8 @@ async function handleUrlInput() {
 }
 
 // Core Save Post Logic
-async function savePostFromUrl(url) {
+async function savePostFromUrl(rawUrl) {
+  const url = extractUrlFromText(rawUrl);
   if (!url || !isValidUrl(url)) {
     showToast('Please enter a valid HTTP/HTTPS URL', 'error');
     return;
@@ -625,7 +626,7 @@ async function handleSavePost(e) {
 function handleAutoSaveOnPaste(e) {
   const pastedText = (e.clipboardData || window.clipboardData)?.getData('text');
   if (pastedText) {
-    const url = pastedText.trim();
+    const url = extractUrlFromText(pastedText);
     if (isValidUrl(url)) {
       urlInput.value = url;
       setTimeout(() => {
@@ -663,7 +664,7 @@ async function handleClipboardPaste() {
   try {
     const text = await navigator.clipboard.readText();
     if (text) {
-      const url = text.trim();
+      const url = extractUrlFromText(text);
       urlInput.value = url;
       if (isValidUrl(url)) {
         showToast('Pasted URL from clipboard. Saving...', 'info');
@@ -687,8 +688,7 @@ async function handleShareTarget() {
 
   if (!sharedUrl) return;
 
-  const match = sharedUrl.match(/(https?:\/\/[^\s]+)/g);
-  const validUrl = match ? match[0] : sharedUrl;
+  const validUrl = extractUrlFromText(sharedUrl);
 
   if (!isValidUrl(validUrl)) return;
   pendingShareUrl = validUrl;
@@ -803,6 +803,12 @@ function showToast(message, type = 'info') {
 }
 
 // Utility Functions
+function extractUrlFromText(text) {
+  if (!text) return '';
+  const match = text.match(/(https?:\/\/[^\s]+)/i);
+  return match ? match[0].replace(/[\)\]\.,]+$/, '').trim() : text.trim();
+}
+
 function isValidUrl(string) {
   try {
     const u = new URL(string);
