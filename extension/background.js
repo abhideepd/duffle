@@ -16,16 +16,16 @@ async function getApiBase() {
 // Create Context Menu on installation
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
-    id: 'save-link-to-duffle',
-    title: 'Save Link to Duffle',
+    id: 'save-link-to-rel8',
+    title: 'Save Link to rel8',
     contexts: ['link', 'page']
   });
-  console.info('[Duffle Extension] Service Worker installed. Context Menu registered.');
+  console.info('[rel8 Extension] Service Worker installed. Context Menu registered.');
 });
 
 // Handle Context Menu clicks
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId === 'save-link-to-duffle') {
+  if (info.menuItemId === 'save-link-to-rel8' || info.menuItemId === 'save-link-to-duffle') {
     const urlToSave = info.linkUrl || info.pageUrl || tab?.url;
     console.info('[Duffle Extension] Context Menu item clicked. Target URL:', urlToSave);
     if (urlToSave) {

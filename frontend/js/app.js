@@ -58,16 +58,16 @@ const toastContainer = document.getElementById('toastContainer');
 
 // Initialize Application
 document.addEventListener('DOMContentLoaded', () => {
-  console.info('[Duffle Web App] Initializing application...');
+  console.info('[rel8 Web App] Initializing application...');
   setupEventListeners();
   checkOnlineStatus();
   registerServiceWorker();
 
   if (token) {
-    console.info(`[Duffle Web App] Session restored for user: ${userEmail}`);
+    console.info(`[rel8 Web App] Session restored for user: ${userEmail}`);
     showDashboard();
   } else {
-    console.info('[Duffle Web App] No active session token found. Displaying Auth view.');
+    console.info('[rel8 Web App] No active session token found. Displaying Auth view.');
     showAuth();
   }
 
@@ -140,11 +140,11 @@ function registerServiceWorker() {
   });
 
   window.addEventListener('appinstalled', () => {
-    console.log('[PWA] Duffle app was installed successfully');
+    console.log('[PWA] rel8 app was installed successfully');
     const installBtn = document.getElementById('installPwaBtn');
     if (installBtn) installBtn.classList.add('hidden');
     closePwaInstallModal();
-    showToast('Duffle PWA installed successfully!', 'success');
+    showToast('rel8 PWA installed successfully!', 'success');
   });
 
   // Ensure button visibility reflects current display mode
@@ -737,7 +737,7 @@ async function handleShareTarget() {
     if (shareErrorState) {
       shareErrorState.classList.remove('hidden');
       if (shareErrorTitle) shareErrorTitle.textContent = 'Login Required';
-      if (shareErrorMsg) shareErrorMsg.textContent = 'Please log in to Duffle to save shared posts.';
+      if (shareErrorMsg) shareErrorMsg.textContent = 'Please log in to rel8 to save shared posts.';
     }
     return;
   }
@@ -786,12 +786,12 @@ async function handleShareTarget() {
       }
     }
   } catch (err) {
-    console.error('[Duffle Share] Network error:', err);
+    console.error('[rel8 Share] Network error:', err);
     if (shareSavingState) shareSavingState.classList.add('hidden');
     if (shareErrorState) {
       shareErrorState.classList.remove('hidden');
       if (shareErrorTitle) shareErrorTitle.textContent = 'Network Error';
-      if (shareErrorMsg) shareErrorMsg.textContent = 'Could not connect to Duffle server.';
+      if (shareErrorMsg) shareErrorMsg.textContent = 'Could not connect to rel8 server.';
     }
   }
 }
