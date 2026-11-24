@@ -41,7 +41,16 @@ public class PostService {
         }
 
         log.debug("Extracting metadata for new post URL: {}", url);
-        ParsePreviewResponse meta = metadataExtractorService.extract(url);
+        ParsePreviewResponse meta = metadataExtractorService.extract(raw.isEmpty() ? url : raw);
+
+        // Check if resolved canonical URL is already saved by user
+        if (meta.getUrl() != null && !meta.getUrl().isBlank() && !meta.getUrl().equals(url)) {
+            Optional<Post> existingCanonical = postRepository.findByUserIdAndUrl(userId, meta.getUrl());
+            if (existingCanonical.isPresent()) {
+                log.info("Post already exists by canonical URL for userId={} and URL={}. Returning existing post id={}", userId, meta.getUrl(), existingCanonical.get().getId());
+                return new PostResponse(existingCanonical.get());
+            }
+        }
 
         Post post = new Post(
                 userId,
@@ -79,9 +88,10 @@ public class PostService {
     }
 
     public ParsePreviewResponse previewUrl(String rawUrl) {
-        String url = extractCleanUrl(rawUrl != null ? rawUrl.trim() : "");
+        String raw = rawUrl != null ? rawUrl.trim() : "";
+        String url = extractCleanUrl(raw);
         log.debug("Generating URL preview for: {}", url);
-        return metadataExtractorService.extract(url);
+        return metadataExtractorService.extract(raw.isEmpty() ? url : raw);
     }
 
     private String extractCleanUrl(String input) {

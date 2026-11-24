@@ -24,6 +24,7 @@ public class FlipkartMetadataExtractor implements MetadataExtractor {
 
     private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+");
     private static final Pattern SLUG_PATTERN = Pattern.compile("flipkart\\.com/([^/]+)/p/itm");
+    private static final Pattern SHARE_PATTERN_1 = Pattern.compile("(?i)(?:Take a look at this|Check out this|Check this out on Flipkart:?)\\s+(.*?)\\s+on Flipkart");
 
     private final ObjectMapper objectMapper;
 
@@ -44,7 +45,13 @@ public class FlipkartMetadataExtractor implements MetadataExtractor {
         String cleanUrl = extractCleanUrl(rawUrl);
         log.info("Processing Flipkart URL: {} (raw: {})", cleanUrl, rawUrl);
 
-        // 1. Resolve mobile short links and mobile deep links into canonical web URLs
+        // Extract title from Flipkart mobile app share message if present
+        String shareTextTitle = extractTitleFromShareText(rawUrl);
+        if (shareTextTitle != null) {
+            log.info("Detected title from Flipkart share text: '{}'", shareTextTitle);
+        }
+
+        // 1. Resolve mobile short links, intent redirects, and deep links into canonical web URLs
         String targetUrl = resolveFlipkartUrl(cleanUrl);
         log.info("Resolved Flipkart target URL: {}", targetUrl);
 
@@ -100,7 +107,13 @@ public class FlipkartMetadataExtractor implements MetadataExtractor {
             }
         }
 
-        // 3. Fallback: If title is still default, try extracting product name from URL slug
+        // 3. Fallback 1: If title is still default, try title extracted from share text
+        if ("Flipkart Product".equals(title) && shareTextTitle != null && !shareTextTitle.isBlank()) {
+            title = shareTextTitle;
+            log.info("Using title from Flipkart share text: '{}'", title);
+        }
+
+        // 4. Fallback 2: If title is still default, try extracting product name from URL slug
         if ("Flipkart Product".equals(title)) {
             String slugTitle = extractTitleFromSlug(targetUrl);
             if (slugTitle != null && !slugTitle.isBlank()) {
@@ -114,61 +127,107 @@ public class FlipkartMetadataExtractor implements MetadataExtractor {
     }
 
     /**
-     * Resolves Flipkart mobile deep links and short links into standard web URLs.
+     * Resolves Flipkart mobile deep links, short links, and intent URLs into desktop web URLs.
      */
     private String resolveFlipkartUrl(String url) {
-        String u = url.trim();
-
-        // Direct rewrite: mobile deep link (dl.flipkart.com/dl/...) -> desktop web (www.flipkart.com/...)
-        if (u.contains("dl.flipkart.com/dl/")) {
-            return u.replace("dl.flipkart.com/dl/", "www.flipkart.com/");
-        }
-
-        // Direct rewrite: mobile web (m.flipkart.com/...) -> desktop web (www.flipkart.com/...)
-        if (u.contains("m.flipkart.com/")) {
-            return u.replace("m.flipkart.com/", "www.flipkart.com/");
-        }
+        String u = cleanFlipkartTargetUrl(url);
 
         // Short link resolution (dl.flipkart.com/s/..., fkrt.it/..., fkrt.co/...)
         if (u.contains("dl.flipkart.com/s/") || u.contains("fkrt.it/") || u.contains("fkrt.co/")) {
-            try {
-                log.debug("Resolving Flipkart short link: {}", u);
-                Connection.Response resp = Jsoup.connect(u)
-                        .userAgent(ExtractorUtils.USER_AGENT_BROWSER)
-                        .timeout(ExtractorUtils.DEFAULT_TIMEOUT_MS)
-                        .ignoreContentType(true)
-                        .followRedirects(true)
-                        .execute();
+            for (int hop = 0; hop < 3; hop++) {
+                try {
+                    log.debug("Resolving Flipkart short link (hop {}): {}", hop, u);
+                    Connection.Response resp = Jsoup.connect(u)
+                            .userAgent(ExtractorUtils.USER_AGENT_BROWSER)
+                            .timeout(ExtractorUtils.DEFAULT_TIMEOUT_MS)
+                            .ignoreContentType(true)
+                            .ignoreHttpErrors(true)
+                            .followRedirects(false) // Never auto-follow; Flipkart prepends broken /dlhttp://
+                            .execute();
 
-                String finalUrl = resp.url().toString();
-                if (finalUrl != null && !finalUrl.isBlank() && !finalUrl.equals(u)) {
-                    log.debug("Short link resolved via redirects to: {}", finalUrl);
-                    if (finalUrl.contains("dl.flipkart.com/dl/")) {
-                        finalUrl = finalUrl.replace("dl.flipkart.com/dl/", "www.flipkart.com/");
-                    }
-                    return finalUrl;
-                }
-
-                // If dl.flipkart.com returned a 301 JSON payload
-                String body = resp.body();
-                if (body != null && body.contains("redirectUrl")) {
-                    try {
-                        JsonNode node = objectMapper.readTree(body);
-                        String redirectUrl = node.path("RESPONSE").path("redirectUrl").asText(null);
-                        if (redirectUrl != null && !redirectUrl.isBlank()) {
-                            log.debug("Found redirectUrl in JSON response: {}", redirectUrl);
-                            if (redirectUrl.contains("dl.flipkart.com/dl/")) {
-                                redirectUrl = redirectUrl.replace("dl.flipkart.com/dl/", "www.flipkart.com/");
+                    String location = resp.header("Location");
+                    if (location == null || location.isBlank()) {
+                        // Check body for JSON redirectUrl
+                        String body = resp.body();
+                        if (body != null && body.contains("redirectUrl")) {
+                            try {
+                                JsonNode node = objectMapper.readTree(body);
+                                location = node.path("RESPONSE").path("redirectUrl").asText(null);
+                            } catch (Exception ex) {
+                                log.debug("Could not parse JSON redirectUrl: {}", ex.getMessage());
                             }
-                            return redirectUrl;
                         }
-                    } catch (Exception ex) {
-                        log.debug("Could not parse JSON redirectUrl: {}", ex.getMessage());
                     }
+
+                    if (location != null && !location.isBlank()) {
+                        if (location.startsWith("/")) {
+                            int httpIdx = location.indexOf("http");
+                            if (httpIdx != -1) {
+                                location = location.substring(httpIdx);
+                            } else {
+                                location = "https://www.flipkart.com" + location;
+                            }
+                        }
+                        String cleaned = cleanFlipkartTargetUrl(location);
+                        log.debug("Flipkart short link {} redirected to: {}", u, cleaned);
+                        if (!cleaned.equals(u)) {
+                            u = cleaned;
+                            // If it's already a product page, stop resolving
+                            if (u.contains("/p/itm") || u.contains("/p/")) {
+                                return u;
+                            }
+                            continue;
+                        }
+                    }
+                    break;
+                } catch (Exception e) {
+                    log.warn("Failed resolving Flipkart short link {}: {}", u, e.getMessage());
+                    break;
                 }
-            } catch (Exception e) {
-                log.warn("Failed resolving Flipkart short link {}: {}", u, e.getMessage());
             }
+        }
+
+        return cleanFlipkartTargetUrl(u);
+    }
+
+    /**
+     * Normalizes any Flipkart mobile URL, embedded intent URL, or deep link to desktop www.flipkart.com
+     */
+    private String cleanFlipkartTargetUrl(String url) {
+        if (url == null || url.isBlank()) return url;
+        String u = url.trim();
+
+        // If it is a short link, keep it as-is for resolution
+        if (u.contains("dl.flipkart.com/s/") || u.contains("fkrt.it/") || u.contains("fkrt.co/")) {
+            return u;
+        }
+
+        // Handle embedded URLs like https://dl.flipkart.com/dlhttp://... or /dlhttp://... or dlhttps://...
+        int protoIdx = u.indexOf("://");
+        int searchStart = (protoIdx != -1) ? protoIdx + 3 : 0;
+        int secondHttp = u.indexOf("http", searchStart);
+        if (secondHttp != -1) {
+            u = u.substring(secondHttp);
+        } else if (!u.startsWith("http://") && !u.startsWith("https://")) {
+            int httpIdx = u.indexOf("http");
+            if (httpIdx != -1) {
+                u = u.substring(httpIdx);
+            } else {
+                u = "https://www.flipkart.com" + (u.startsWith("/") ? "" : "/") + u;
+            }
+        }
+
+        // Force HTTPS
+        if (u.startsWith("http://")) {
+            u = "https://" + u.substring(7);
+        }
+
+        // Map mobile hosts and deep links to desktop canonical web
+        u = u.replace("m.flipkart.com/", "www.flipkart.com/");
+        u = u.replace("dl.flipkart.com/dl/", "www.flipkart.com/");
+        u = u.replace("dl.flipkart.com/dl", "www.flipkart.com/");
+        if (!u.contains("/s/")) {
+            u = u.replace("dl.flipkart.com/", "www.flipkart.com/");
         }
 
         return u;
@@ -180,7 +239,12 @@ public class FlipkartMetadataExtractor implements MetadataExtractor {
                 .timeout(ExtractorUtils.DEFAULT_TIMEOUT_MS)
                 .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8")
                 .header("Accept-Language", "en-US,en;q=0.9")
+                .header("Sec-Ch-Ua", "\"Chromium\";v=\"122\", \"Not(A:Brand\";v=\"24\", \"Google Chrome\";v=\"122\"")
+                .header("Sec-Ch-Ua-Mobile", "?0")
+                .header("Sec-Ch-Ua-Platform", "\"macOS\"")
+                .header("Upgrade-Insecure-Requests", "1")
                 .ignoreContentType(true)
+                .ignoreHttpErrors(true)
                 .followRedirects(true)
                 .get();
     }
@@ -215,14 +279,38 @@ public class FlipkartMetadataExtractor implements MetadataExtractor {
     }
 
     private String cleanTitle(String raw) {
+        if (raw == null) return null;
         String t = raw.trim();
         // Remove common Flipkart title suffixes
         t = t.replaceAll("(?i)\\s*\\|\\s*Flipkart\\.com$", "");
         t = t.replaceAll("(?i)\\s*\\|\\s*Flipkart$", "");
         t = t.replaceAll("(?i)\\s*-\\s*Flipkart\\.com$", "");
+        t = t.replaceAll("(?i)\\s*-\\s*Flipkart$", "");
+        t = t.replaceAll("(?i)\\s*Online\\s+at\\s+best\\s+Price\\s+on\\s+Flipkart.*$", "");
+        t = t.replaceAll("(?i)\\s*Online\\s+at\\s+best\\s+Prices\\s+In\\s+India.*$", "");
         t = t.replaceAll("(?i)\\s*at\\s+Best\\s+Price\\s+in\\s+India.*$", "");
+        t = t.replaceAll("(?i)\\s*Price\\s+in\\s+India.*$", "");
+        t = t.replaceAll("(?i)\\s*Buy\\s+Online.*$", "");
         t = ExtractorUtils.stripQuotes(t);
         return t;
+    }
+
+    private String extractTitleFromShareText(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        Matcher m1 = SHARE_PATTERN_1.matcher(raw);
+        if (m1.find()) {
+            return cleanTitle(m1.group(1).trim());
+        }
+        int urlIdx = raw.indexOf("http");
+        if (urlIdx > 0) {
+            String prefix = raw.substring(0, urlIdx).trim();
+            prefix = prefix.replaceAll("(?i)^Take a look at this\\s+", "");
+            prefix = prefix.replaceAll("(?i)\\s+on Flipkart$", "");
+            if (prefix.length() > 3 && !prefix.equalsIgnoreCase("flipkart")) {
+                return cleanTitle(prefix);
+            }
+        }
+        return null;
     }
 
     private String extractImage(Document doc) {

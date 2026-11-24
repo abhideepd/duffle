@@ -581,13 +581,14 @@ async function savePostFromUrl(rawUrl) {
   savePostBtn.innerHTML = '<span>Saving...</span>';
 
   try {
+    const payloadUrl = (rawUrl && rawUrl.includes('http')) ? rawUrl : url;
     const res = await fetch(`${API_BASE}/posts`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify({ url })
+      body: JSON.stringify({ url: payloadUrl })
     });
 
     if (res.ok) {
@@ -684,11 +685,16 @@ let pendingShareUrl = null;
 
 async function handleShareTarget() {
   const params = new URLSearchParams(window.location.search);
-  const sharedUrl = params.get('url') || params.get('text') || params.get('title');
+  const rawUrl = params.get('url') || '';
+  const rawText = params.get('text') || '';
+  const rawTitle = params.get('title') || '';
 
-  if (!sharedUrl) return;
-
-  const validUrl = extractUrlFromText(sharedUrl);
+  let validUrl = extractUrlFromText(rawUrl);
+  if (!isValidUrl(validUrl)) validUrl = extractUrlFromText(rawText);
+  if (!isValidUrl(validUrl)) validUrl = extractUrlFromText(rawTitle);
+  if (!isValidUrl(validUrl)) {
+    validUrl = extractUrlFromText(decodeURIComponent(window.location.search));
+  }
 
   if (!isValidUrl(validUrl)) return;
   pendingShareUrl = validUrl;
@@ -724,13 +730,14 @@ async function handleShareTarget() {
   }
 
   try {
-    const res = await fetch('/api/posts', {
+    const payloadUrl = (rawText && rawText.includes('http')) ? rawText : validUrl;
+    const res = await fetch(`${API_BASE}/posts`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify({ url: validUrl })
+      body: JSON.stringify({ url: payloadUrl })
     });
 
     if (res.ok) {
