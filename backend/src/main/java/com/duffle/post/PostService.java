@@ -1,6 +1,5 @@
 package com.duffle.post;
 
-import com.duffle.extractor.MetadataExtractorService;
 import com.duffle.post.dto.CreatePostRequest;
 import com.duffle.post.dto.ParsePreviewResponse;
 import com.duffle.post.dto.PostResponse;
@@ -26,17 +25,15 @@ public class PostService {
         this.metadataExtractorService = metadataExtractorService;
     }
 
-    private static final java.util.regex.Pattern URL_PATTERN = java.util.regex.Pattern.compile("https?://\\S+");
-
     @Transactional
     public PostResponse savePost(Long userId, CreatePostRequest request) {
-        String raw = request.getUrl() != null ? request.getUrl().trim() : "";
-        String url = extractCleanUrl(raw);
+        String url = request.getUrl().trim();
 
         // Check if post is already saved by user
         Optional<Post> existing = postRepository.findByUserIdAndUrl(userId, url);
         if (existing.isPresent()) {
-            log.info("Post already exists for userId={} and URL={}. Returning existing post id={}", userId, url, existing.get().getId());
+            log.info("Post already exists for userId={} and URL={}. Returning existing post id={}", userId, url,
+                    existing.get().getId());
             return new PostResponse(existing.get());
         }
 
@@ -51,11 +48,11 @@ public class PostService {
                 meta.getAuthor(),
                 meta.getDescription(),
                 meta.getThumbnailUrl(),
-                meta.getContentHtml()
-        );
+                meta.getContentHtml());
 
         Post saved = postRepository.save(post);
-        log.info("Successfully created post id={} platform={} title='{}' for userId={}", saved.getId(), saved.getPlatform(), saved.getTitle(), userId);
+        log.info("Successfully created post id={} platform={} title='{}' for userId={}", saved.getId(),
+                saved.getPlatform(), saved.getTitle(), userId);
         return new PostResponse(saved);
     }
 
@@ -78,19 +75,8 @@ public class PostService {
         return false;
     }
 
-    public ParsePreviewResponse previewUrl(String rawUrl) {
-        String url = extractCleanUrl(rawUrl != null ? rawUrl.trim() : "");
+    public ParsePreviewResponse previewUrl(String url) {
         log.debug("Generating URL preview for: {}", url);
         return metadataExtractorService.extract(url);
     }
-
-    private String extractCleanUrl(String input) {
-        if (input == null || input.isBlank()) return "";
-        java.util.regex.Matcher m = URL_PATTERN.matcher(input);
-        if (m.find()) {
-            return m.group(0).replaceAll("[\\)\\]\\.,]+$", "").trim();
-        }
-        return input.trim();
-    }
 }
-
