@@ -19,6 +19,9 @@ let feedLoading = false;
 let feedObserver = null;
 let touchStartX = 0;
 let touchStartY = 0;
+let touchStartTime = 0;
+let touchSwiped = false;
+let viewScrollPositions = { clips: 0, discover: 0 };
 
 // DOM Elements
 const authSection = document.getElementById('authSection');
@@ -259,33 +262,90 @@ function setupEventListeners() {
     viewDiscoverTab.addEventListener('click', () => switchView('discover'));
   }
 
-  // Touch Gesture Handling: Slide thumb from right to left to open Discover feed
-  if (viewsViewport) {
-    viewsViewport.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1) {
+  // Interactive Swipe Hint Pill
+  if (swipeHintPill) {
+    swipeHintPill.addEventListener('click', () => {
+      switchView(currentView === 'clips' ? 'discover' : 'clips');
+    });
+  }
+
+  // Check if any modal is currently visible so swipes don't interfere
+  function isAnyModalOpen() {
+    return !!(
+      document.querySelector('.modal.active, .modal-backdrop.active, #userProfileModal.active, #savedUsersModal.active') ||
+      (authSection && !authSection.classList.contains('hidden'))
+    );
+  }
+
+  // Touch Gesture Handling: Ultra-responsive, effortless swipe between My Clips and Discover
+  const touchContainer = dashboardSection || viewsViewport;
+  if (touchContainer) {
+    touchContainer.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1 && !isAnyModalOpen()) {
         touchStartX = e.touches[0].clientX;
         touchStartY = e.touches[0].clientY;
+        touchStartTime = Date.now();
+        touchSwiped = false;
       }
     }, { passive: true });
 
-    viewsViewport.addEventListener('touchend', (e) => {
-      if (e.changedTouches.length === 1) {
-        const touchEndX = e.changedTouches[0].clientX;
-        const touchEndY = e.changedTouches[0].clientY;
-        const deltaX = touchEndX - touchStartX;
-        const deltaY = touchEndY - touchStartY;
+    touchContainer.addEventListener('touchmove', (e) => {
+      if (touchSwiped || e.touches.length !== 1 || isAnyModalOpen()) return;
 
-        // Ensure predominantly horizontal swipe
-        if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) {
-          if (deltaX < 0) {
-            // Swiped right-to-left -> Discover
-            switchView('discover');
-          } else {
-            // Swiped left-to-right -> My Clips
-            switchView('clips');
-          }
+      const currentX = e.touches[0].clientX;
+      const currentY = e.touches[0].clientY;
+      const deltaX = currentX - touchStartX;
+      const deltaY = currentY - touchStartY;
+      const absX = Math.abs(deltaX);
+      const absY = Math.abs(deltaY);
+
+      // Ergonomic real-time detection during swipe movement:
+      // When swiping back to My Clips (deltaX > 0, from Discover):
+      // Natural thumb extension produces a downward/diagonal arc with significant deltaY.
+      // We use an ultra-forgiving threshold (absX >= 30px, absX > absY * 0.62) so it fires effortlessly!
+      // When swiping to Discover (deltaX < 0, from Clips):
+      // Natural thumb contraction (absX >= 32px, absX > absY * 0.70).
+      if (currentView === 'discover' && deltaX > 0 && absX >= 30 && absX > absY * 0.62) {
+        touchSwiped = true;
+        switchView('clips');
+      } else if (currentView === 'clips' && deltaX < 0 && absX >= 32 && absX > absY * 0.70) {
+        touchSwiped = true;
+        switchView('discover');
+      }
+    }, { passive: true });
+
+    touchContainer.addEventListener('touchend', (e) => {
+      if (touchSwiped || isAnyModalOpen() || e.changedTouches.length !== 1) return;
+
+      const touchEndX = e.changedTouches[0].clientX;
+      const touchEndY = e.changedTouches[0].clientY;
+      const deltaX = touchEndX - touchStartX;
+      const deltaY = touchEndY - touchStartY;
+      const absX = Math.abs(deltaX);
+      const absY = Math.abs(deltaY);
+      const elapsedMs = Math.max(1, Date.now() - touchStartTime);
+      const velocityX = absX / elapsedMs;
+
+      // Fast flick detection: swift thumb flick of 20px+ in <250ms
+      const isFlick = velocityX > 0.18 && absX >= 20;
+
+      if (currentView === 'discover' && deltaX > 0) {
+        // Going back to My Clips: extremely forgiving threshold and angle
+        if ((isFlick && absX > absY * 0.52) || (absX >= 25 && absX > absY * 0.62)) {
+          touchSwiped = true;
+          switchView('clips');
+        }
+      } else if (currentView === 'clips' && deltaX < 0) {
+        // Going to Discover Feed:
+        if ((isFlick && absX > absY * 0.58) || (absX >= 28 && absX > absY * 0.70)) {
+          touchSwiped = true;
+          switchView('discover');
         }
       }
+    }, { passive: true });
+
+    touchContainer.addEventListener('touchcancel', () => {
+      touchSwiped = false;
     }, { passive: true });
   }
 
@@ -387,6 +447,14 @@ function setupEventListeners() {
 // Switch between My Clips and Discover Feed
 function switchView(viewName) {
   if (viewName === currentView) return;
+
+  // Track scroll position of the view being left
+  if (currentView === 'clips') {
+    viewScrollPositions.clips = window.scrollY;
+  } else if (currentView === 'discover') {
+    viewScrollPositions.discover = window.scrollY;
+  }
+
   currentView = viewName;
 
   const panelMyClips = document.getElementById('panelMyClips');
@@ -426,6 +494,16 @@ function switchView(viewName) {
     }
 
     if (swipeHintPill) swipeHintPill.innerHTML = '<span>Slide left to Discover <strong>→</strong></span>';
+  }
+
+  // Mobile scroll adjustment: if returning to My Clips from a scrolled Discover feed,
+  // ensure the user is not stranded looking at empty space below My Clips content
+  if (isMobile && viewName === 'clips') {
+    const clipsHeight = panelMyClips ? (panelMyClips.offsetTop + panelMyClips.offsetHeight) : 600;
+    if (window.scrollY > clipsHeight - 80) {
+      const targetScroll = Math.min(viewScrollPositions.clips, Math.max(0, clipsHeight - window.innerHeight));
+      window.scrollTo({ top: targetScroll, behavior: 'smooth' });
+    }
   }
 }
 

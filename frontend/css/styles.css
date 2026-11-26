@@ -1299,6 +1299,9 @@ input:focus {
 
 /* Mobile swipe gesture layout (<= 768px) - Horizontal carousel */
 @media (max-width: 768px) {
+  .dashboard-section {
+    touch-action: pan-y;
+  }
   .view-switch-nav {
     width: 100%;
     max-width: 330px;
@@ -1312,15 +1315,25 @@ input:focus {
     width: 200%;
     transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
     will-change: transform;
+    touch-action: pan-y;
   }
   .view-panel {
     display: flex !important;
     width: 50% !important;
     flex-shrink: 0;
     gap: 20px;
+    touch-action: pan-y;
   }
   .swipe-hint-pill {
     display: flex;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .swipe-hint-pill:active {
+    transform: scale(0.96);
+    opacity: 0.85;
   }
 }
 
