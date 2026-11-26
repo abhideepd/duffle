@@ -14,6 +14,9 @@ public class Post {
     @Column(nullable = false)
     private Long userId;
 
+    @Column(length = 100)
+    private String savedByUsername;
+
     @Column(nullable = false, columnDefinition = "TEXT")
     private String url;
 
@@ -43,7 +46,13 @@ public class Post {
 
     public Post(Long userId, String url, Platform platform, String title, String author,
                 String description, String thumbnailUrl, String contentHtml) {
+        this(userId, null, url, platform, title, author, description, thumbnailUrl, contentHtml);
+    }
+
+    public Post(Long userId, String savedByUsername, String url, Platform platform, String title, String author,
+                String description, String thumbnailUrl, String contentHtml) {
         this.userId = userId;
+        this.savedByUsername = savedByUsername;
         this.url = url != null ? url.trim() : null;
         this.platform = platform;
         this.title = sanitizeTitle(title);
@@ -64,6 +73,14 @@ public class Post {
 
     public void setUserId(Long userId) {
         this.userId = userId;
+    }
+
+    public String getSavedByUsername() {
+        return savedByUsername;
+    }
+
+    public void setSavedByUsername(String savedByUsername) {
+        this.savedByUsername = savedByUsername;
     }
 
     public String getUrl() {

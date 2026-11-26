@@ -11,6 +11,9 @@ public class ParsePreviewResponse {
     private String description;
     private String thumbnailUrl;
     private String contentHtml;
+    private java.util.List<String> savedByUsers = new java.util.ArrayList<>();
+    private int savedCount = 0;
+    private boolean alreadySavedByYou = false;
 
     public ParsePreviewResponse() {}
 
@@ -51,5 +54,30 @@ public class ParsePreviewResponse {
 
     public String getContentHtml() {
         return contentHtml;
+    }
+
+    public java.util.List<String> getSavedByUsers() {
+        return savedByUsers;
+    }
+
+    public void setSavedByUsers(java.util.List<String> savedByUsers) {
+        this.savedByUsers = savedByUsers != null ? savedByUsers : new java.util.ArrayList<>();
+        this.savedCount = this.savedByUsers.size();
+    }
+
+    public int getSavedCount() {
+        return savedCount;
+    }
+
+    public void setSavedCount(int savedCount) {
+        this.savedCount = savedCount;
+    }
+
+    public boolean isAlreadySavedByYou() {
+        return alreadySavedByYou;
+    }
+
+    public void setAlreadySavedByYou(boolean alreadySavedByYou) {
+        this.alreadySavedByYou = alreadySavedByYou;
     }
 }
