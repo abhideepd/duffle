@@ -19,6 +19,8 @@
   --youtube-red: #ff0000;
   --reddit-orange: #ff4500;
   --twitter-blue: #1d9bf0;
+  --facebook-blue: #1877f2;
+  --instagram-pink: #e1306c;
   --other-purple: #a855f7;
 
   --radius-sm: 8px;
@@ -76,6 +78,36 @@ body {
   gap: 12px;
 }
 
+.install-header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: var(--radius-full);
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: #c7d2fe;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.install-header-btn:hover {
+  background: rgba(99, 102, 241, 0.22);
+  border-color: rgba(99, 102, 241, 0.55);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+}
+
+.install-header-btn svg {
+  flex-shrink: 0;
+}
+
 .brand-icon {
   width: 40px;
   height: 40px;
@@ -128,13 +160,89 @@ body {
 .user-pill {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 14px;
+  gap: 10px;
+  padding: 4px 12px 4px 6px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-full);
-  font-size: 0.9rem;
+  transition: var(--transition);
+}
+
+.user-pill:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-primary), #818cf8);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  box-shadow: 0 2px 6px var(--accent-glow);
+  flex-shrink: 0;
+}
+
+.user-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.user-username {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.user-email-sub {
+  display: none; /* Hidden by default on mobile devices */
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only show email address on desktop / wide screens */
+@media (min-width: 768px) {
+  .user-email-sub {
+    display: block;
+  }
+}
+
+.hero-welcome-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  border-radius: var(--radius-full);
+  font-size: 0.8rem;
   color: var(--text-secondary);
+  margin-bottom: 8px;
+  width: fit-content;
+}
+
+.hero-welcome-badge strong {
+  color: var(--accent-primary);
+}
+
+.welcome-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 6px #10b981;
 }
 
 .icon-btn {
@@ -464,6 +572,8 @@ input:focus {
 .pill-dot.youtube { background-color: var(--youtube-red); }
 .pill-dot.reddit { background-color: var(--reddit-orange); }
 .pill-dot.twitter { background-color: var(--twitter-blue); }
+.pill-dot.facebook { background-color: var(--facebook-blue); }
+.pill-dot.instagram { background-color: var(--instagram-pink); }
 .pill-dot.other { background-color: #a855f7; }
 
 .search-box input {
@@ -535,6 +645,10 @@ input:focus {
 .platform-tag.YOUTUBE { background: rgba(255, 0, 0, 0.85); }
 .platform-tag.REDDIT { background: rgba(255, 69, 0, 0.85); }
 .platform-tag.TWITTER { background: rgba(29, 155, 240, 0.85); }
+.platform-tag.FACEBOOK { background: rgba(24, 119, 242, 0.85); }
+.platform-tag.INSTAGRAM { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); }
+.platform-tag.AMAZON { background: linear-gradient(135deg, #ff9900 0%, #e67a00 100%); color: #111; font-weight: 800; }
+.platform-tag.FLIPKART { background: linear-gradient(135deg, #2874f0 0%, #004bba 100%); }
 .platform-tag.OTHER { background: rgba(168, 85, 247, 0.85); }
 
 .card-body {
@@ -689,8 +803,331 @@ input:focus {
 .hidden { display: none !important; }
 
 @media (max-width: 640px) {
+  .app-header { padding: 10px 14px; }
+  .brand { gap: 8px; }
+  .brand-icon { width: 32px; height: 32px; }
+  .brand-icon svg { width: 20px; height: 20px; }
+  .brand-title { font-size: 1.25rem; }
+  .header-actions { gap: 8px; }
+
+  .install-header-btn {
+    width: auto !important;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+  .install-header-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .user-pill {
+    padding: 3px 8px 3px 4px;
+    gap: 6px;
+    min-width: 0;
+  }
+  .user-avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 0.72rem;
+  }
+  .user-meta {
+    min-width: 0;
+  }
+  .user-username {
+    font-size: 0.78rem;
+    max-width: 75px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .user-pill .icon-btn {
+    padding: 2px;
+  }
+  .user-pill .icon-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
   .clip-form { flex-direction: column; }
   .url-input-container { flex-direction: column; gap: 8px; }
   .url-input-container input { width: 100%; }
-  .btn-secondary, #savePostBtn { width: 100%; }
+  .clip-form .btn-secondary, #savePostBtn { width: 100%; }
 }
+
+@media (max-width: 380px) {
+  .app-header { padding: 8px 10px; }
+  .brand { gap: 6px; }
+  .brand-icon { width: 28px; height: 28px; }
+  .brand-icon svg { width: 17px; height: 17px; }
+  .brand-title { font-size: 1.15rem; }
+  .header-actions { gap: 6px; }
+
+  /* On ultra-compact screens, collapse text so it becomes a sleek round icon button */
+  .install-header-btn span {
+    display: none;
+  }
+  .install-header-btn {
+    width: 30px !important;
+    height: 30px;
+    padding: 0 !important;
+    border-radius: 50%;
+    justify-content: center;
+  }
+
+  .user-username {
+    max-width: 58px;
+  }
+}
+
+/* Quick Share Target Overlay */
+.share-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.share-dialog {
+  width: 100%;
+  max-width: 380px;
+  padding: 28px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+  animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.92) translateY(12px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.share-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.share-title {
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+
+.share-state {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.share-spinner {
+  width: 44px;
+  height: 44px;
+  border: 3px solid rgba(99, 102, 241, 0.2);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 10px auto;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.share-url {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  word-break: break-all;
+  max-width: 300px;
+  max-height: 40px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 4px;
+}
+
+.share-icon-check {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #10b981;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px auto;
+}
+
+.share-icon-error {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px auto;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.share-post-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 4px;
+}
+
+.share-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.share-error-desc {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.share-footer {
+  margin-top: 8px;
+}
+
+.text-link-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+.text-link-btn:hover {
+  opacity: 1;
+}
+
+/* Hide Install App button & Email address ONLY when running inside the installed PWA */
+@media all and (display-mode: standalone), 
+       all and (display-mode: fullscreen), 
+       all and (display-mode: minimal-ui) {
+  #installPwaBtn,
+  .user-email-sub,
+  #userEmailLabel {
+    display: none !important;
+  }
+}
+
+
+/* PWA Install Guide Modal */
+.install-dialog {
+  width: 100%;
+  max-width: 440px;
+  padding: 24px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+  animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.install-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.install-tabs {
+  display: flex;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-md);
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--border-color);
+}
+
+.install-tab-btn {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.install-tab-btn.active {
+  background: var(--accent-primary);
+  color: #ffffff;
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
+
+.install-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.install-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  padding: 12px;
+  border-radius: var(--radius-md);
+}
+
+.install-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-glow);
+  color: var(--accent-primary);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.install-step-text {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.install-step-text strong {
+  color: var(--text-primary);
+}
+

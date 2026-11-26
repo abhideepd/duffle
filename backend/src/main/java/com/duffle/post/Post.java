@@ -14,7 +14,7 @@ public class Post {
     @Column(nullable = false)
     private Long userId;
 
-    @Column(nullable = false, length = 2048)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String url;
 
     @Enumerated(EnumType.STRING)
@@ -30,7 +30,7 @@ public class Post {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(length = 2048)
+    @Column(columnDefinition = "TEXT")
     private String thumbnailUrl;
 
     @Column(columnDefinition = "TEXT")
@@ -44,12 +44,12 @@ public class Post {
     public Post(Long userId, String url, Platform platform, String title, String author,
                 String description, String thumbnailUrl, String contentHtml) {
         this.userId = userId;
-        this.url = url;
+        this.url = url != null ? url.trim() : null;
         this.platform = platform;
-        this.title = title != null ? title : "Untitled Post";
-        this.author = author;
+        this.title = sanitizeTitle(title);
+        this.author = truncate(author, 256);
         this.description = description;
-        this.thumbnailUrl = thumbnailUrl;
+        this.thumbnailUrl = thumbnailUrl != null ? thumbnailUrl.trim() : null;
         this.contentHtml = contentHtml;
         this.createdAt = LocalDateTime.now();
     }
@@ -71,7 +71,7 @@ public class Post {
     }
 
     public void setUrl(String url) {
-        this.url = url;
+        this.url = url != null ? url.trim() : null;
     }
 
     public Platform getPlatform() {
@@ -87,7 +87,7 @@ public class Post {
     }
 
     public void setTitle(String title) {
-        this.title = title;
+        this.title = sanitizeTitle(title);
     }
 
     public String getAuthor() {
@@ -95,7 +95,7 @@ public class Post {
     }
 
     public void setAuthor(String author) {
-        this.author = author;
+        this.author = truncate(author, 256);
     }
 
     public String getDescription() {
@@ -111,7 +111,7 @@ public class Post {
     }
 
     public void setThumbnailUrl(String thumbnailUrl) {
-        this.thumbnailUrl = thumbnailUrl;
+        this.thumbnailUrl = thumbnailUrl != null ? thumbnailUrl.trim() : null;
     }
 
     public String getContentHtml() {
@@ -128,5 +128,27 @@ public class Post {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    private static String sanitizeTitle(String t) {
+        if (t == null || t.isBlank()) {
+            return "Untitled Post";
+        }
+        String trimmed = t.trim();
+        if (trimmed.length() > 500) {
+            return trimmed.substring(0, 497) + "...";
+        }
+        return trimmed;
+    }
+
+    private static String truncate(String s, int maxLen) {
+        if (s == null) {
+            return null;
+        }
+        String trimmed = s.trim();
+        if (trimmed.length() > maxLen) {
+            return trimmed.substring(0, maxLen);
+        }
+        return trimmed;
     }
 }

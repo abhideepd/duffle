@@ -2,8 +2,15 @@ const DEFAULT_API_BASE = 'http://localhost:8080/api';
 
 async function getApiBase() {
   const { duffle_server_url } = await chrome.storage.local.get('duffle_server_url');
-  const host = duffle_server_url && duffle_server_url.trim() ? duffle_server_url.trim() : 'http://localhost:8080';
-  return host.replace(/\/+$/, '') + '/api';
+  let host = duffle_server_url && duffle_server_url.trim() ? duffle_server_url.trim() : 'http://localhost:8080';
+  if (!/^https?:\/\//i.test(host)) {
+    host = 'https://' + host;
+  }
+  host = host.replace(/\/+$/, '');
+  if (!host.endsWith('/api')) {
+    host += '/api';
+  }
+  return host;
 }
 
 // DOM Elements
@@ -59,9 +66,16 @@ async function initServerConfig() {
     }
 
     saveServerUrlBtn.addEventListener('click', async () => {
-      const val = serverUrlInput.value.trim();
+      let val = serverUrlInput.value.trim();
+      if (val && !/^https?:\/\//i.test(val)) {
+        val = 'https://' + val;
+        serverUrlInput.value = val;
+      }
       await chrome.storage.local.set({ duffle_server_url: val });
-      showStatus(val ? 'Server URL updated!' : 'Reset to default (localhost:8080)', 'success');
+      // When server URL changes, clear session so user logs into the new server
+      await chrome.storage.local.remove(['duffle_token', 'duffle_email', 'duffle_pending_email']);
+      showAuthView();
+      showStatus(val ? 'Server updated! Please log in.' : 'Reset to default. Please log in.', 'success');
     });
   }
 }
@@ -168,6 +182,11 @@ async function handleSaveCurrentTab() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.url) {
       showStatus('No active URL found', 'error');
+      return;
+    }
+
+    if (tab.url.startsWith('chrome://') || tab.url.startsWith('edge://') || tab.url.startsWith('about:') || tab.url.startsWith('chrome-extension://')) {
+      showStatus('Cannot save browser internal pages', 'error');
       return;
     }
 

@@ -3,14 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Duffle - Clip & Save YouTube, Twitter & Reddit Posts</title>
+  <title>rel8 - Clip & Save YouTube, Twitter & Reddit Posts</title>
   <link rel="manifest" href="manifest.webmanifest">
+  
+  <!-- Multi-Resolution Cross-Browser Favicons -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/icon-48.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
   <meta name="theme-color" content="#6366f1">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Duffle">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="rel8">
   
   <!-- Modern Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,32 +34,22 @@
       <div class="brand">
         <div class="brand-icon">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Geometric d monogram -->
-            <path d="M12 18A5.5 5.5 0 1 1 17.5 12.5V5H19.5V18H17.5V16.8A5.47 5.47 0 0 1 12 18ZM12 9A3.5 3.5 0 1 0 15.5 12.5A3.5 3.5 0 0 0 12 9Z" fill="currentColor"/>
-            <!-- Accent dot -->
-            <circle cx="21" cy="18" r="1.75" fill="#a855f7"/>
+            <text x="12" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Outfit', 'Inter', sans-serif" font-size="15" font-weight="900" fill="currentColor" text-anchor="middle" letter-spacing="-0.5px">r8</text>
+            <circle cx="21" cy="7" r="1.75" fill="#f472b6"/>
           </svg>
         </div>
-        <span class="brand-title">Duffle</span>
+        <span class="brand-title">rel8</span>
       </div>
 
       <div class="header-actions">
-        <!-- Get Extension Button (Dummy placeholder) -->
-        <button id="installExtBtn" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.85rem; border-radius: 9999px; gap: 6px;" title="Chrome Extension">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 7V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v3H7a2 2 0 0 0-2 2v3h3a2 2 0 0 1 2 2 2 2 0 0 1-2 2H5v3a2 2 0 0 0 2 2h3v-3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v3h3a2 2 0 0 0 2-2v-3h-3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h3V9a2 2 0 0 0-2-2z"></path>
-          </svg>
-          <span>Extension</span>
-        </button>
-
-        <!-- Install PWA Button -->
-        <button id="installPwaBtn" class="btn btn-secondary hidden" style="padding: 6px 14px; font-size: 0.85rem; border-radius: 9999px; gap: 6px;">
+        <!-- Install Button (Visible in web browsers, hidden when running inside installed PWA) -->
+        <button id="installPwaBtn" class="btn btn-secondary install-header-btn" title="Install rel8" aria-label="Install rel8">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
             <line x1="12" y1="15" x2="12" y2="3"></line>
           </svg>
-          <span>Install App</span>
+          <span>Install</span>
         </button>
 
         <!-- Offline Indicator Badge -->
@@ -61,9 +57,13 @@
           <span class="status-dot"></span> Offline Mode (Cached 50 Posts)
         </div>
 
-        <!-- User Profile Pill -->
-        <div id="userPill" class="user-pill hidden">
-          <span id="userEmailLabel">user@example.com</span>
+        <!-- User Profile / Username Section -->
+        <div id="userPill" class="user-pill hidden" title="Account profile">
+          <div class="user-avatar" id="userAvatar">U</div>
+          <div class="user-meta">
+            <span id="userNameLabel" class="user-username">@user</span>
+            <span id="userEmailLabel" class="user-email-sub">user@example.com</span>
+          </div>
           <button id="logoutBtn" class="icon-btn" title="Logout">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -73,6 +73,7 @@
           </button>
         </div>
       </div>
+
     </div>
   </header>
 
@@ -84,7 +85,7 @@
       <div class="auth-card glass-panel">
         <div class="auth-header">
           <div class="auth-badge">User Authentication</div>
-          <h2>Welcome to Duffle</h2>
+          <h2>Welcome to rel8</h2>
           <p>Save and organize YouTube videos, Reddit posts, and Tweets with offline access.</p>
         </div>
 
@@ -128,6 +129,10 @@
       <!-- Paste URL Hero Section -->
       <div class="paste-hero glass-panel">
         <div class="hero-header">
+          <div class="hero-welcome-badge" id="heroWelcomeBadge">
+            <span class="welcome-dot"></span>
+            <span>Signed in as <strong id="welcomeUsername">@user</strong></span>
+          </div>
           <h3>Clip a New Post</h3>
           <p>Paste a YouTube video, Twitter/X post, or Reddit link below to store it instantly.</p>
         </div>
@@ -177,6 +182,12 @@
           <button class="pill" data-filter="TWITTER">
             <span class="pill-dot twitter"></span> Twitter / X
           </button>
+          <button class="pill" data-filter="FACEBOOK">
+            <span class="pill-dot facebook"></span> Facebook
+          </button>
+          <button class="pill" data-filter="INSTAGRAM">
+            <span class="pill-dot instagram"></span> Instagram
+          </button>
           <button class="pill" data-filter="OTHER">
             <span class="pill-dot other"></span> Others
           </button>
@@ -206,6 +217,170 @@
     </section>
 
   </main>
+
+  <!-- Quick Share Target Overlay (Minimal quick save screen that auto-closes) -->
+  <div id="shareTargetOverlay" class="share-overlay hidden">
+    <div class="share-dialog glass-panel">
+      <div class="share-dialog-header">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <text x="12" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Outfit', 'Inter', sans-serif" font-size="15" font-weight="900" fill="currentColor" text-anchor="middle" letter-spacing="-0.5px">r8</text>
+            <circle cx="21" cy="7" r="1.75" fill="#f472b6"/>
+          </svg>
+        </div>
+        <span class="share-title">rel8 Quick Save</span>
+      </div>
+
+      <!-- State 1: Saving -->
+      <div id="shareSavingState" class="share-state">
+        <div class="share-spinner"></div>
+        <h4 style="margin: 8px 0 4px; font-weight: 600;">Saving to rel8...</h4>
+        <div id="shareTargetUrl" class="share-url"></div>
+      </div>
+
+      <!-- State 2: Success -->
+      <div id="shareSuccessState" class="share-state hidden">
+        <div class="share-icon-check">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <h4 style="margin: 10px 0 4px; font-weight: 700; color: #10b981;">Saved to rel8!</h4>
+        <div id="shareSavedTitle" class="share-post-title"></div>
+        <div class="share-hint">Returning to your app...</div>
+        <button id="shareDoneBtn" class="btn btn-primary full-width" style="margin-top: 14px;">Done</button>
+      </div>
+
+      <!-- State 3: Error / Unauthenticated -->
+      <div id="shareErrorState" class="share-state hidden">
+        <div class="share-icon-error">✕</div>
+        <h4 id="shareErrorTitle" style="margin: 10px 0 4px; font-weight: 600; color: #ef4444;">Could Not Save</h4>
+        <div id="shareErrorMsg" class="share-error-desc">Failed to save link.</div>
+        <div style="display: flex; gap: 8px; width: 100%; margin-top: 14px;">
+          <button id="shareRetryBtn" class="btn btn-primary" style="flex: 1;">Retry</button>
+          <button id="shareDismissBtn" class="btn btn-secondary" style="flex: 1;">Close</button>
+        </div>
+      </div>
+
+      <div class="share-footer">
+        <button id="shareOpenAppBtn" class="text-link-btn">Open Full Library</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA Install Guide Modal (Shown when clicking Install App outside native beforeinstallprompt e.g. iOS Safari, Mac Safari, or desktop browsers) -->
+  <div id="pwaInstallModal" class="share-overlay hidden">
+    <div class="install-dialog glass-panel">
+      <div class="install-dialog-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="brand-icon" style="width: 32px; height: 32px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <text x="12" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Outfit', 'Inter', sans-serif" font-size="15" font-weight="900" fill="currentColor" text-anchor="middle" letter-spacing="-0.5px">r8</text>
+              <circle cx="21" cy="7" r="1.75" fill="#f472b6"/>
+            </svg>
+          </div>
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0;">Install rel8</h3>
+        </div>
+        <button id="closeInstallModalBtn" class="icon-btn" title="Close" style="color: var(--text-muted); cursor: pointer;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0;">
+        Install rel8 for instant offline access and direct link saving from Reddit, Instagram, and Facebook via your device's Share menu.
+      </p>
+
+      <!-- Platform Tabs -->
+      <div class="install-tabs">
+        <button type="button" class="install-tab-btn active" data-tab="ios">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+          <span>iOS / Safari</span>
+        </button>
+        <button type="button" class="install-tab-btn" data-tab="android">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>Android</span>
+        </button>
+        <button type="button" class="install-tab-btn" data-tab="desktop">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Desktop</span>
+        </button>
+      </div>
+
+      <!-- Tab Content: iOS -->
+      <div id="tabContentIos" class="install-tab-content">
+        <div class="install-steps-list">
+          <div class="install-step-item">
+            <div class="install-step-num">1</div>
+            <div class="install-step-text">Tap the <strong>Share</strong> button (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display: inline-block; vertical-align: middle;">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                <polyline points="16 6 12 2 8 6"></polyline>
+                <line x1="12" y1="2" x2="12" y2="15"></line>
+              </svg>
+            ) in Safari's bottom toolbar.</div>
+          </div>
+          <div class="install-step-item">
+            <div class="install-step-num">2</div>
+            <div class="install-step-text">Scroll down the menu and tap <strong>Add to Home Screen</strong>.</div>
+          </div>
+          <div class="install-step-item">
+            <div class="install-step-num">3</div>
+            <div class="install-step-text">Tap <strong>Add</strong> in the top-right corner. rel8 is now installed!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Android -->
+      <div id="tabContentAndroid" class="install-tab-content hidden">
+        <div class="install-steps-list">
+          <div class="install-step-item">
+            <div class="install-step-num">1</div>
+            <div class="install-step-text">Tap the <strong>menu icon (⋮)</strong> in Chrome's top right corner.</div>
+          </div>
+          <div class="install-step-item">
+            <div class="install-step-num">2</div>
+            <div class="install-step-text">Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</div>
+          </div>
+          <div class="install-step-item">
+            <div class="install-step-num">3</div>
+            <div class="install-step-text">Confirm <strong>Install</strong> to enable native share saving.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Desktop -->
+      <div id="tabContentDesktop" class="install-tab-content hidden">
+        <div class="install-steps-list">
+          <div class="install-step-item">
+            <div class="install-step-num">1</div>
+            <div class="install-step-text">Look for the <strong>Install icon (⊕ or 💻)</strong> on the right side of the address bar.</div>
+          </div>
+          <div class="install-step-item">
+            <div class="install-step-num">2</div>
+            <div class="install-step-text">Click <strong>Install</strong> to launch rel8 in a clean desktop window.</div>
+          </div>
+          <div class="install-step-item">
+            <div class="install-step-num">3</div>
+            <div class="install-step-text"><em>On macOS Safari:</em> Choose <strong>File &gt; Add to Dock...</strong> from the menu bar.</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="dismissInstallModalBtn" class="btn btn-primary full-width" style="margin-top: 4px;">Got It</button>
+    </div>
+  </div>
 
   <!-- Toast Notification System -->
   <div id="toastContainer" class="toast-container"></div>

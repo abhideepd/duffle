@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Duffle Extension</title>
+  <title>rel8 Extension</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -11,11 +11,11 @@
     <div class="brand">
       <div class="brand-icon">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 18A5.5 5.5 0 1 1 17.5 12.5V5H19.5V18H17.5V16.8A5.47 5.47 0 0 1 12 18ZM12 9A3.5 3.5 0 1 0 15.5 12.5A3.5 3.5 0 0 0 12 9Z" fill="currentColor"/>
-          <circle cx="21" cy="18" r="1.75" fill="#a855f7"/>
+          <text x="12" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Outfit', 'Inter', sans-serif" font-size="15" font-weight="900" fill="currentColor" text-anchor="middle" letter-spacing="-0.5px">r8</text>
+          <circle cx="21" cy="7" r="1.75" fill="#f472b6"/>
         </svg>
       </div>
-      <span class="brand-name">Duffle</span>
+      <span class="brand-name">rel8</span>
     </div>
     <span id="userStatus" class="user-status">Not Logged In</span>
   </header>
@@ -31,7 +31,7 @@
 
     <!-- Auth View (If unauthenticated) -->
     <div id="authView" class="view">
-      <h3>Log In to Duffle</h3>
+      <h3>Log In to rel8</h3>
       <p class="desc">Enter your email to receive an OTP code.</p>
       
       <form id="popEmailForm">
@@ -62,7 +62,7 @@
       <div class="divider"><span>OR PASTE URL</span></div>
 
       <form id="popClipForm">
-        <input type="url" id="popUrlInput" placeholder="Paste YouTube, Reddit, Twitter link..." required>
+        <input type="url" id="popUrlInput" placeholder="Paste YouTube, Reddit, X, FB, IG link..." required>
         <button type="submit" id="popSaveUrlBtn" class="btn secondary">Save Link</button>
       </form>
 

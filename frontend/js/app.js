@@ -14,9 +14,20 @@ let currentPreview = null;
 const authSection = document.getElementById('authSection');
 const dashboardSection = document.getElementById('dashboardSection');
 const userPill = document.getElementById('userPill');
+const userAvatar = document.getElementById('userAvatar');
+const userNameLabel = document.getElementById('userNameLabel');
 const userEmailLabel = document.getElementById('userEmailLabel');
+const welcomeUsername = document.getElementById('welcomeUsername');
 const logoutBtn = document.getElementById('logoutBtn');
 const offlineBadge = document.getElementById('offlineBadge');
+
+// Helper to extract username from email (everything before @)
+function extractUsername(email) {
+  if (!email) return 'user';
+  const clean = email.trim();
+  const atIdx = clean.indexOf('@');
+  return atIdx > 0 ? clean.substring(0, atIdx) : clean;
+}
 
 const emailForm = document.getElementById('emailForm');
 const emailInput = document.getElementById('emailInput');
@@ -47,16 +58,16 @@ const toastContainer = document.getElementById('toastContainer');
 
 // Initialize Application
 document.addEventListener('DOMContentLoaded', () => {
-  console.info('[Duffle Web App] Initializing application...');
+  console.info('[rel8 Web App] Initializing application...');
   setupEventListeners();
   checkOnlineStatus();
   registerServiceWorker();
 
   if (token) {
-    console.info(`[Duffle Web App] Session restored for user: ${userEmail}`);
+    console.info(`[rel8 Web App] Session restored for user: ${userEmail}`);
     showDashboard();
   } else {
-    console.info('[Duffle Web App] No active session token found. Displaying Auth view.');
+    console.info('[rel8 Web App] No active session token found. Displaying Auth view.');
     showAuth();
   }
 
@@ -66,6 +77,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Service Worker & PWA Registration
 let deferredInstallPrompt = null;
+
+function isRunningInPWA() {
+  return window.matchMedia('(display-mode: standalone)').matches ||
+         window.matchMedia('(display-mode: fullscreen)').matches ||
+         window.matchMedia('(display-mode: minimal-ui)').matches ||
+         (window.navigator.standalone === true) ||
+         (document.referrer && document.referrer.includes('android-app://'));
+}
+
+function detectUserPlatform() {
+  const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /android/i.test(ua);
+  if (isIOS) return 'ios';
+  if (isAndroid) return 'android';
+  return 'desktop';
+}
+
+function showPwaInstallModal(tab) {
+  const modal = document.getElementById('pwaInstallModal');
+  if (!modal) return;
+  switchInstallTab(tab || detectUserPlatform());
+  modal.classList.remove('hidden');
+}
+
+function closePwaInstallModal() {
+  const modal = document.getElementById('pwaInstallModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function switchInstallTab(tabKey) {
+  document.querySelectorAll('.install-tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabKey);
+  });
+
+  const iosContent = document.getElementById('tabContentIos');
+  const androidContent = document.getElementById('tabContentAndroid');
+  const desktopContent = document.getElementById('tabContentDesktop');
+
+  if (iosContent) iosContent.classList.toggle('hidden', tabKey !== 'ios');
+  if (androidContent) androidContent.classList.toggle('hidden', tabKey !== 'android');
+  if (desktopContent) desktopContent.classList.toggle('hidden', tabKey !== 'desktop');
+}
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
@@ -78,27 +132,30 @@ function registerServiceWorker() {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
+    console.log('[PWA] beforeinstallprompt event captured');
     const installBtn = document.getElementById('installPwaBtn');
-    if (installBtn) {
+    if (installBtn && !isRunningInPWA()) {
       installBtn.classList.remove('hidden');
-      installBtn.addEventListener('click', async () => {
-        installBtn.classList.add('hidden');
-        if (deferredInstallPrompt) {
-          deferredInstallPrompt.prompt();
-          const { outcome } = await deferredInstallPrompt.userChoice;
-          console.log(`[PWA] Install prompt outcome: ${outcome}`);
-          deferredInstallPrompt = null;
-        }
-      });
     }
   });
 
   window.addEventListener('appinstalled', () => {
-    console.log('[PWA] Duffle app was installed successfully');
+    console.log('[PWA] rel8 app was installed successfully');
     const installBtn = document.getElementById('installPwaBtn');
     if (installBtn) installBtn.classList.add('hidden');
-    showToast('Duffle PWA installed successfully!', 'success');
+    closePwaInstallModal();
+    showToast('rel8 PWA installed successfully!', 'success');
   });
+
+  // Ensure button visibility reflects current display mode
+  const installBtn = document.getElementById('installPwaBtn');
+  if (installBtn) {
+    if (isRunningInPWA()) {
+      installBtn.classList.add('hidden');
+    } else {
+      installBtn.classList.remove('hidden');
+    }
+  }
 }
 
 // Online / Offline Status Detection
@@ -126,13 +183,36 @@ window.addEventListener('offline', () => {
 
 // Event Listeners Setup
 function setupEventListeners() {
-  // Header Actions
-  const installExtBtn = document.getElementById('installExtBtn');
-  if (installExtBtn) {
-    installExtBtn.addEventListener('click', () => {
-      showToast('Chrome Extension link coming soon!', 'info');
+  // Install Button Handler -> Open Multi-Platform Download Hub
+  const installPwaBtn = document.getElementById('installPwaBtn');
+  if (installPwaBtn) {
+    installPwaBtn.addEventListener('click', () => {
+      window.location.href = 'install.html';
     });
   }
+
+  // PWA Install Modal Controls
+  const closeInstallModalBtn = document.getElementById('closeInstallModalBtn');
+  const dismissInstallModalBtn = document.getElementById('dismissInstallModalBtn');
+  const pwaInstallModal = document.getElementById('pwaInstallModal');
+
+  if (closeInstallModalBtn) closeInstallModalBtn.addEventListener('click', closePwaInstallModal);
+  if (dismissInstallModalBtn) dismissInstallModalBtn.addEventListener('click', closePwaInstallModal);
+
+  if (pwaInstallModal) {
+    pwaInstallModal.addEventListener('click', (e) => {
+      if (e.target === pwaInstallModal) closePwaInstallModal();
+    });
+  }
+
+  document.querySelectorAll('.install-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchInstallTab(btn.dataset.tab));
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closePwaInstallModal();
+  });
+
 
   // Auth Form Handlers
   emailForm.addEventListener('submit', handleRequestOtp);
@@ -160,6 +240,48 @@ function setupEventListeners() {
     searchQuery = e.target.value.toLowerCase().trim();
     renderPosts();
   });
+
+  // Quick Share Target Overlay Controls
+  const shareDoneBtn = document.getElementById('shareDoneBtn');
+  if (shareDoneBtn) {
+    shareDoneBtn.addEventListener('click', () => {
+      closeShareWindow();
+      setTimeout(() => {
+        const shareOverlay = document.getElementById('shareTargetOverlay');
+        if (shareOverlay) shareOverlay.classList.add('hidden');
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }, 300);
+    });
+  }
+
+  const shareDismissBtn = document.getElementById('shareDismissBtn');
+  if (shareDismissBtn) {
+    shareDismissBtn.addEventListener('click', () => {
+      closeShareWindow();
+      setTimeout(() => {
+        const shareOverlay = document.getElementById('shareTargetOverlay');
+        if (shareOverlay) shareOverlay.classList.add('hidden');
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }, 300);
+    });
+  }
+
+  const shareRetryBtn = document.getElementById('shareRetryBtn');
+  if (shareRetryBtn) {
+    shareRetryBtn.addEventListener('click', () => {
+      handleShareTarget();
+    });
+  }
+
+  const shareOpenAppBtn = document.getElementById('shareOpenAppBtn');
+  if (shareOpenAppBtn) {
+    shareOpenAppBtn.addEventListener('click', () => {
+      const shareOverlay = document.getElementById('shareTargetOverlay');
+      if (shareOverlay) shareOverlay.classList.add('hidden');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      if (token) fetchPosts();
+    });
+  }
 }
 
 // Auth Handlers
@@ -267,7 +389,21 @@ function showDashboard() {
   authSection.classList.add('hidden');
   dashboardSection.classList.remove('hidden');
   userPill.classList.remove('hidden');
-  userEmailLabel.textContent = userEmail || 'Authenticated User';
+
+  const username = extractUsername(userEmail);
+  const initial = username ? username.charAt(0).toUpperCase() : 'U';
+
+  if (userNameLabel) userNameLabel.textContent = `@${username}`;
+  if (userEmailLabel) {
+    userEmailLabel.textContent = userEmail || '';
+    if (isRunningInPWA()) {
+      userEmailLabel.style.display = 'none';
+    }
+  }
+  if (userAvatar) userAvatar.textContent = initial;
+  if (welcomeUsername) welcomeUsername.textContent = `@${username}`;
+  if (userPill) userPill.title = userEmail ? `Logged in as ${userEmail}` : 'Account profile';
+
   fetchPosts();
 
   const pendingUrl = sessionStorage.getItem('duffle_pending_shared_url');
@@ -399,7 +535,7 @@ function createPostCardHTML(post) {
 
 // Live URL Input Preview
 async function handleUrlInput() {
-  const url = urlInput.value.trim();
+  const url = extractUrlFromText(urlInput.value);
   if (!url || !isValidUrl(url)) {
     previewCard.classList.add('hidden');
     currentPreview = null;
@@ -429,7 +565,8 @@ async function handleUrlInput() {
 }
 
 // Core Save Post Logic
-async function savePostFromUrl(url) {
+async function savePostFromUrl(rawUrl) {
+  const url = extractUrlFromText(rawUrl);
   if (!url || !isValidUrl(url)) {
     showToast('Please enter a valid HTTP/HTTPS URL', 'error');
     return;
@@ -444,13 +581,14 @@ async function savePostFromUrl(url) {
   savePostBtn.innerHTML = '<span>Saving...</span>';
 
   try {
+    const payloadUrl = (rawUrl && rawUrl.includes('http')) ? rawUrl : url;
     const res = await fetch(`${API_BASE}/posts`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify({ url })
+      body: JSON.stringify({ url: payloadUrl })
     });
 
     if (res.ok) {
@@ -489,7 +627,7 @@ async function handleSavePost(e) {
 function handleAutoSaveOnPaste(e) {
   const pastedText = (e.clipboardData || window.clipboardData)?.getData('text');
   if (pastedText) {
-    const url = pastedText.trim();
+    const url = extractUrlFromText(pastedText);
     if (isValidUrl(url)) {
       urlInput.value = url;
       setTimeout(() => {
@@ -527,7 +665,7 @@ async function handleClipboardPaste() {
   try {
     const text = await navigator.clipboard.readText();
     if (text) {
-      const url = text.trim();
+      const url = extractUrlFromText(text);
       urlInput.value = url;
       if (isValidUrl(url)) {
         showToast('Pasted URL from clipboard. Saving...', 'info');
@@ -542,30 +680,121 @@ async function handleClipboardPaste() {
   }
 }
 
-// Web Share Target Handler
-function handleShareTarget() {
+// Web Share Target Handler (Quick-Save Background Mode)
+let pendingShareUrl = null;
+
+async function handleShareTarget() {
   const params = new URLSearchParams(window.location.search);
-  const sharedUrl = params.get('url') || params.get('text') || params.get('title');
+  const rawUrl = params.get('url') || '';
+  const rawText = params.get('text') || '';
+  const rawTitle = params.get('title') || '';
 
-  if (sharedUrl) {
-    // Extract valid URL from shared text string
-    const match = sharedUrl.match(/(https?:\/\/[^\s]+)/g);
-    const validUrl = match ? match[0] : sharedUrl;
+  let validUrl = extractUrlFromText(rawUrl);
+  if (!isValidUrl(validUrl)) validUrl = extractUrlFromText(rawText);
+  if (!isValidUrl(validUrl)) validUrl = extractUrlFromText(rawTitle);
+  if (!isValidUrl(validUrl)) {
+    validUrl = extractUrlFromText(decodeURIComponent(window.location.search));
+  }
 
-    if (isValidUrl(validUrl)) {
-      if (token) {
-        urlInput.value = validUrl;
-        showToast('Shared link captured! Saving...', 'info');
-        savePostFromUrl(validUrl);
-      } else {
-        sessionStorage.setItem('duffle_pending_shared_url', validUrl);
-        showToast('Shared link received! Please log in to save.', 'info');
+  if (!isValidUrl(validUrl)) return;
+  pendingShareUrl = validUrl;
+
+  const shareOverlay = document.getElementById('shareTargetOverlay');
+  const shareSavingState = document.getElementById('shareSavingState');
+  const shareSuccessState = document.getElementById('shareSuccessState');
+  const shareErrorState = document.getElementById('shareErrorState');
+  const shareTargetUrl = document.getElementById('shareTargetUrl');
+  const shareSavedTitle = document.getElementById('shareSavedTitle');
+  const shareErrorMsg = document.getElementById('shareErrorMsg');
+  const shareErrorTitle = document.getElementById('shareErrorTitle');
+
+  // Activate Quick-Share Overlay immediately (keeps the full dashboard hidden)
+  if (shareOverlay) {
+    shareOverlay.classList.remove('hidden');
+    if (shareSavingState) shareSavingState.classList.remove('hidden');
+    if (shareSuccessState) shareSuccessState.classList.add('hidden');
+    if (shareErrorState) shareErrorState.classList.add('hidden');
+    if (shareTargetUrl) shareTargetUrl.textContent = validUrl;
+  }
+
+  // If unauthenticated
+  if (!token) {
+    sessionStorage.setItem('duffle_pending_shared_url', validUrl);
+    if (shareSavingState) shareSavingState.classList.add('hidden');
+    if (shareErrorState) {
+      shareErrorState.classList.remove('hidden');
+      if (shareErrorTitle) shareErrorTitle.textContent = 'Login Required';
+      if (shareErrorMsg) shareErrorMsg.textContent = 'Please log in to rel8 to save shared posts.';
+    }
+    return;
+  }
+
+  try {
+    const payloadUrl = (rawText && rawText.includes('http')) ? rawText : validUrl;
+    const res = await fetch(`${API_BASE}/posts`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ url: payloadUrl })
+    });
+
+    if (res.ok) {
+      const saved = await res.json();
+      console.info('[Duffle Share] Successfully saved:', saved.title);
+
+      if (window.duffleDB) {
+        await window.duffleDB.savePost(saved);
       }
 
-      // Clean up URL search params without reloading
-      window.history.replaceState({}, document.title, window.location.pathname);
+      if (shareSavingState) shareSavingState.classList.add('hidden');
+      if (shareSuccessState) {
+        shareSuccessState.classList.remove('hidden');
+        if (shareSavedTitle) shareSavedTitle.textContent = saved.title;
+      }
+
+      // Auto-disappear / return to Facebook/Reddit after 900ms
+      setTimeout(() => {
+        closeShareWindow();
+      }, 900);
+
+    } else {
+      let errText = 'Failed to save post.';
+      try {
+        const errJson = await res.json();
+        errText = errJson.error || errJson.message || errText;
+      } catch (_) {}
+
+      if (shareSavingState) shareSavingState.classList.add('hidden');
+      if (shareErrorState) {
+        shareErrorState.classList.remove('hidden');
+        if (shareErrorTitle) shareErrorTitle.textContent = 'Save Failed';
+        if (shareErrorMsg) shareErrorMsg.textContent = errText;
+      }
+    }
+  } catch (err) {
+    console.error('[rel8 Share] Network error:', err);
+    if (shareSavingState) shareSavingState.classList.add('hidden');
+    if (shareErrorState) {
+      shareErrorState.classList.remove('hidden');
+      if (shareErrorTitle) shareErrorTitle.textContent = 'Network Error';
+      if (shareErrorMsg) shareErrorMsg.textContent = 'Could not connect to rel8 server.';
     }
   }
+}
+
+function closeShareWindow() {
+  // 1. Attempt window.close() (works for Android intent/WebAPK windows)
+  window.close();
+
+  // 2. Attempt history.back() (returns to calling app)
+  history.back();
+
+  // 3. Fallback: clean URL query params if browser requires manual tap
+  setTimeout(() => {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }, 400);
 }
 
 // Toast Notifications
@@ -581,6 +810,12 @@ function showToast(message, type = 'info') {
 }
 
 // Utility Functions
+function extractUrlFromText(text) {
+  if (!text) return '';
+  const match = text.match(/(https?:\/\/[^\s]+)/i);
+  return match ? match[0].replace(/[\)\]\.,]+$/, '').trim() : text.trim();
+}
+
 function isValidUrl(string) {
   try {
     const u = new URL(string);

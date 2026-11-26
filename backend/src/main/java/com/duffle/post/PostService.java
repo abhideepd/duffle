@@ -1,5 +1,6 @@
 package com.duffle.post;
 
+import com.duffle.extractor.MetadataExtractorService;
 import com.duffle.post.dto.CreatePostRequest;
 import com.duffle.post.dto.ParsePreviewResponse;
 import com.duffle.post.dto.PostResponse;
@@ -25,9 +26,12 @@ public class PostService {
         this.metadataExtractorService = metadataExtractorService;
     }
 
+    private static final java.util.regex.Pattern URL_PATTERN = java.util.regex.Pattern.compile("https?://\\S+");
+
     @Transactional
     public PostResponse savePost(Long userId, CreatePostRequest request) {
-        String url = request.getUrl().trim();
+        String raw = request.getUrl() != null ? request.getUrl().trim() : "";
+        String url = extractCleanUrl(raw);
 
         // Check if post is already saved by user
         Optional<Post> existing = postRepository.findByUserIdAndUrl(userId, url);
@@ -37,7 +41,16 @@ public class PostService {
         }
 
         log.debug("Extracting metadata for new post URL: {}", url);
-        ParsePreviewResponse meta = metadataExtractorService.extract(url);
+        ParsePreviewResponse meta = metadataExtractorService.extract(raw.isEmpty() ? url : raw);
+
+        // Check if resolved canonical URL is already saved by user
+        if (meta.getUrl() != null && !meta.getUrl().isBlank() && !meta.getUrl().equals(url)) {
+            Optional<Post> existingCanonical = postRepository.findByUserIdAndUrl(userId, meta.getUrl());
+            if (existingCanonical.isPresent()) {
+                log.info("Post already exists by canonical URL for userId={} and URL={}. Returning existing post id={}", userId, meta.getUrl(), existingCanonical.get().getId());
+                return new PostResponse(existingCanonical.get());
+            }
+        }
 
         Post post = new Post(
                 userId,
@@ -74,9 +87,20 @@ public class PostService {
         return false;
     }
 
-    public ParsePreviewResponse previewUrl(String url) {
+    public ParsePreviewResponse previewUrl(String rawUrl) {
+        String raw = rawUrl != null ? rawUrl.trim() : "";
+        String url = extractCleanUrl(raw);
         log.debug("Generating URL preview for: {}", url);
-        return metadataExtractorService.extract(url);
+        return metadataExtractorService.extract(raw.isEmpty() ? url : raw);
+    }
+
+    private String extractCleanUrl(String input) {
+        if (input == null || input.isBlank()) return "";
+        java.util.regex.Matcher m = URL_PATTERN.matcher(input);
+        if (m.find()) {
+            return m.group(0).replaceAll("[\\)\\]\\.,]+$", "").trim();
+        }
+        return input.trim();
     }
 }
 
