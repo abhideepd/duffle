@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>rel8 - Clip & Save YouTube, Twitter & Reddit Posts</title>
+  <title>rel8</title>
   <link rel="manifest" href="manifest.webmanifest">
   
   <!-- Multi-Resolution Cross-Browser Favicons -->
@@ -126,97 +126,245 @@
     <!-- Main Dashboard View (Shown when authenticated) -->
     <section id="dashboardSection" class="dashboard-section hidden">
       
-      <!-- Paste URL Hero Section -->
-      <div class="paste-hero glass-panel">
-        <div class="hero-header">
-          <div class="hero-welcome-badge" id="heroWelcomeBadge">
-            <span class="welcome-dot"></span>
-            <span>Signed in as <strong id="welcomeUsername">@user</strong></span>
-          </div>
-          <h3>Clip a New Post</h3>
-          <p>Paste a YouTube video, Twitter/X post, or Reddit link below to store it instantly.</p>
+      <!-- Top View Switch Navigation (Tabs & Swipe Indicator) -->
+      <div class="view-switch-wrapper">
+        <div class="view-switch-nav">
+          <button type="button" id="viewClipsTab" class="view-switch-btn active" data-view="clips">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+              <polyline points="17 21 17 13 7 13 7 21"></polyline>
+              <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+            <span>My Clips</span>
+            <span id="myClipsBadge" class="switch-badge">0</span>
+          </button>
+          <button type="button" id="viewDiscoverTab" class="view-switch-btn" data-view="discover">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span>Discover Feed</span>
+            <span class="switch-badge pulse">Live</span>
+          </button>
+          <div id="viewSwitchIndicator" class="view-switch-indicator"></div>
         </div>
+        <div class="swipe-hint-pill" id="swipeHintPill">
+          <span>Slide left to Discover <strong>→</strong></span>
+        </div>
+      </div>
 
-        <form id="clipForm" class="clip-form">
-          <div class="url-input-container">
-            <div class="input-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-              </svg>
+      <!-- Horizontal Swipe Views Viewport -->
+      <div class="views-viewport" id="viewsViewport">
+        <div class="views-track" id="viewsTrack">
+          
+          <!-- VIEW PANEL 1: MY CLIPS -->
+          <div class="view-panel active" id="panelMyClips">
+            <!-- Paste URL Hero Section -->
+            <div class="paste-hero glass-panel">
+              <div class="hero-header">
+                <div class="hero-welcome-badge" id="heroWelcomeBadge">
+                  <span class="welcome-dot"></span>
+                  <span>Signed in as <strong id="welcomeUsername">@user</strong></span>
+                </div>
+                <h3>Clip a New Post</h3>
+                <p>Paste a YouTube video, Twitter/X post, Flipkart product, or Reddit link below to store it instantly.</p>
+              </div>
+
+              <form id="clipForm" class="clip-form">
+                <div class="url-input-container">
+                  <div class="input-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                  </div>
+                  <input type="url" id="urlInput" placeholder="Paste YouTube, Reddit, Flipkart, or Twitter/X URL..." required>
+                  <button type="button" id="pasteBtn" class="btn-secondary" title="Paste from clipboard">
+                    Paste
+                  </button>
+                  <button type="submit" id="savePostBtn" class="btn btn-primary">
+                    <span>Save Post</span>
+                  </button>
+                </div>
+              </form>
+
+              <!-- Live Metadata Preview Box -->
+              <div id="previewCard" class="preview-card hidden">
+                <div class="preview-header-bar">
+                  <div class="preview-badge" id="previewPlatformBadge">Platform</div>
+                  <div id="previewSocialAlert" class="preview-social-alert hidden"></div>
+                </div>
+                <div class="preview-content">
+                  <img id="previewImage" class="preview-thumb" src="" alt="Preview">
+                  <div class="preview-details">
+                    <h4 id="previewTitle">Post Title</h4>
+                    <p id="previewAuthor" class="preview-meta">Author</p>
+                    <p id="previewDescription" class="preview-desc">Description preview...</p>
+                  </div>
+                </div>
+              </div>
             </div>
-            <input type="url" id="urlInput" placeholder="Paste YouTube, Reddit, or Twitter/X URL..." required>
-            <button type="button" id="pasteBtn" class="btn-secondary" title="Paste from clipboard">
-              Paste
-            </button>
-            <button type="submit" id="savePostBtn" class="btn btn-primary">
-              <span>Save Post</span>
-            </button>
-          </div>
-        </form>
 
-        <!-- Live Metadata Preview Box -->
-        <div id="previewCard" class="preview-card hidden">
-          <div class="preview-badge" id="previewPlatformBadge">Platform</div>
-          <div class="preview-content">
-            <img id="previewImage" class="preview-thumb" src="" alt="Preview">
-            <div class="preview-details">
-              <h4 id="previewTitle">Post Title</h4>
-              <p id="previewAuthor" class="preview-meta">Author</p>
-              <p id="previewDescription" class="preview-desc">Description preview...</p>
+            <!-- Posts Gallery Controls & Filter Pills -->
+            <div class="gallery-controls">
+              <div class="filter-pills">
+                <button class="pill active" data-filter="ALL">All Posts</button>
+                <button class="pill" data-filter="YOUTUBE">
+                  <span class="pill-dot youtube"></span> YouTube
+                </button>
+                <button class="pill" data-filter="REDDIT">
+                  <span class="pill-dot reddit"></span> Reddit
+                </button>
+                <button class="pill" data-filter="TWITTER">
+                  <span class="pill-dot twitter"></span> Twitter / X
+                </button>
+                <button class="pill" data-filter="FACEBOOK">
+                  <span class="pill-dot facebook"></span> Facebook
+                </button>
+                <button class="pill" data-filter="INSTAGRAM">
+                  <span class="pill-dot instagram"></span> Instagram
+                </button>
+                <button class="pill" data-filter="FLIPKART">
+                  <span class="pill-dot other" style="background:#2874f0;"></span> Flipkart
+                </button>
+                <button class="pill" data-filter="AMAZON">
+                  <span class="pill-dot other" style="background:#ff9900;"></span> Amazon
+                </button>
+                <button class="pill" data-filter="OTHER">
+                  <span class="pill-dot other"></span> Others
+                </button>
+              </div>
+
+              <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search saved posts...">
+              </div>
+            </div>
+
+            <!-- Posts Grid -->
+            <div id="postsGrid" class="posts-grid">
+              <!-- Dynamic Posts rendered via app.js -->
+            </div>
+
+            <!-- Empty State View -->
+            <div id="emptyState" class="empty-state hidden">
+              <div class="empty-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </div>
+              <h4>No Posts Saved Yet</h4>
+              <p>Paste a link above or share a post from Flipkart/Reddit/Twitter to get started!</p>
             </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Posts Gallery Controls & Filter Pills -->
-      <div class="gallery-controls">
-        <div class="filter-pills">
-          <button class="pill active" data-filter="ALL">All Posts</button>
-          <button class="pill" data-filter="YOUTUBE">
-            <span class="pill-dot youtube"></span> YouTube
-          </button>
-          <button class="pill" data-filter="REDDIT">
-            <span class="pill-dot reddit"></span> Reddit
-          </button>
-          <button class="pill" data-filter="TWITTER">
-            <span class="pill-dot twitter"></span> Twitter / X
-          </button>
-          <button class="pill" data-filter="FACEBOOK">
-            <span class="pill-dot facebook"></span> Facebook
-          </button>
-          <button class="pill" data-filter="INSTAGRAM">
-            <span class="pill-dot instagram"></span> Instagram
-          </button>
-          <button class="pill" data-filter="OTHER">
-            <span class="pill-dot other"></span> Others
-          </button>
-        </div>
+          <!-- VIEW PANEL 2: DISCOVER / RECOMMENDED FEED (Facebook-style endless scroll) -->
+          <div class="view-panel" id="panelDiscover">
+            <div class="feed-hero glass-panel">
+              <div class="feed-hero-badge">✨ Community Feed</div>
+              <h3>Discover Recommended Links</h3>
+              <p>Explore links saved across the rel8 community. Tap any creator to view their collection.</p>
+            </div>
 
-        <div class="search-box">
-          <input type="text" id="searchInput" placeholder="Search saved posts...">
-        </div>
-      </div>
+            <!-- Community Feed List -->
+            <div id="discoverFeedGrid" class="discover-feed-grid">
+              <!-- Dynamic Feed Posts rendered via app.js -->
+            </div>
 
-      <!-- Posts Grid -->
-      <div id="postsGrid" class="posts-grid">
-        <!-- Dynamic Posts rendered via app.js -->
-      </div>
+            <!-- Feed Loading Spinner -->
+            <div id="feedLoadingSpinner" class="feed-loading-spinner hidden">
+              <div class="feed-spinner-ring"></div>
+              <span>Loading more community posts...</span>
+            </div>
 
-      <!-- Empty State View -->
-      <div id="emptyState" class="empty-state hidden">
-        <div class="empty-icon">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-          </svg>
+            <!-- Feed End State -->
+            <div id="feedEndMarker" class="feed-end-marker hidden">
+              <div class="feed-end-dot"></div>
+              <span>You're all caught up!</span>
+            </div>
+
+            <!-- Sentinel element for IntersectionObserver -->
+            <div id="feedSentinel" style="height: 20px; width: 100%;"></div>
+          </div>
+
         </div>
-        <h4>No Posts Saved Yet</h4>
-        <p>Paste a link above or share a post from Reddit/Twitter to get started!</p>
       </div>
 
     </section>
 
   </main>
+
+  <!-- User Public Profile Modal -->
+  <div id="userProfileModal" class="share-overlay hidden">
+    <div class="user-profile-dialog glass-panel">
+      <div class="profile-dialog-header">
+        <div class="profile-header-user">
+          <div class="profile-avatar" id="profileModalAvatar">U</div>
+          <div class="profile-meta">
+            <h3 id="profileModalUsername">@user</h3>
+            <span id="profileModalJoined" class="profile-joined-text">Member of rel8</span>
+          </div>
+        </div>
+        <button id="closeProfileModalBtn" class="icon-btn" title="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="profile-stats-bar">
+        <div class="profile-stat-box">
+          <span class="stat-number" id="profileModalTotal">0</span>
+          <span class="stat-label">Saved Links</span>
+        </div>
+      </div>
+
+      <div class="profile-posts-container">
+        <h4 class="profile-posts-title">Saved Collection</h4>
+        <div id="profilePostsGrid" class="profile-posts-grid">
+          <!-- Dynamic User Posts -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved By Users Modal (People who saved this link) -->
+  <div id="savedUsersModal" class="share-overlay hidden">
+    <div class="saved-users-dialog glass-panel">
+      <div class="saved-users-header">
+        <div class="saved-users-title-group">
+          <div class="saved-users-icon">👥</div>
+          <div>
+            <h3>People Who Saved This Link</h3>
+            <span class="saved-users-subtitle" id="savedUsersModalSubtitle">Saved by 0 community members</span>
+          </div>
+        </div>
+        <button id="closeSavedUsersModalBtn" class="icon-btn" title="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Compact Link Context Pill -->
+      <div class="saved-users-link-preview" id="savedUsersLinkPreview">
+        <span class="platform-tag" id="savedUsersPlatformTag">LINK</span>
+        <span class="saved-users-link-title" id="savedUsersLinkTitle">Link Title</span>
+        <a id="savedUsersExternalLink" href="#" target="_blank" rel="noopener" class="saved-users-link-icon" title="Open original link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Users List -->
+      <div class="saved-users-list" id="savedUsersList">
+        <!-- Dynamic User Rows -->
+      </div>
+    </div>
+  </div>
 
   <!-- Quick Share Target Overlay (Minimal quick save screen that auto-closes) -->
   <div id="shareTargetOverlay" class="share-overlay hidden">

@@ -14,6 +14,9 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Column(unique = true)
+    private String username;
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
@@ -21,6 +24,7 @@ public class User {
 
     public User(String email) {
         this.email = email.toLowerCase().trim();
+        this.username = deriveUsername(this.email);
         this.createdAt = LocalDateTime.now();
     }
 
@@ -36,6 +40,17 @@ public class User {
         this.email = email;
     }
 
+    public String getUsername() {
+        if (username != null && !username.isBlank()) {
+            return username;
+        }
+        return deriveUsername(this.email);
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -44,8 +59,8 @@ public class User {
         this.createdAt = createdAt;
     }
 
-    public String getUsername() {
-        if (email == null) return "";
+    private static String deriveUsername(String email) {
+        if (email == null || email.isBlank()) return "user";
         int atIndex = email.indexOf('@');
         return atIndex > 0 ? email.substring(0, atIndex) : email;
     }

@@ -17,12 +17,18 @@ public class PostResponse {
     private String thumbnailUrl;
     private String contentHtml;
     private LocalDateTime createdAt;
+    private String savedByUsername;
+    private java.util.List<String> savedByUsers = new java.util.ArrayList<>();
+    private int savedCount = 1;
+    private boolean savedByCurrentUser = false;
+    private boolean isTrending = false;
 
     public PostResponse() {}
 
     public PostResponse(Post post) {
         this.id = post.getId();
         this.userId = post.getUserId();
+        this.savedByUsername = post.getSavedByUsername();
         this.url = post.getUrl();
         Platform p = post.getPlatform();
         if (p == Platform.OTHER && this.url != null) {
@@ -84,5 +90,48 @@ public class PostResponse {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public String getSavedByUsername() {
+        return savedByUsername;
+    }
+
+    public void setSavedByUsername(String savedByUsername) {
+        this.savedByUsername = savedByUsername;
+    }
+
+    public java.util.List<String> getSavedByUsers() {
+        return savedByUsers;
+    }
+
+    public void setSavedByUsers(java.util.List<String> savedByUsers) {
+        this.savedByUsers = savedByUsers != null ? savedByUsers : new java.util.ArrayList<>();
+        this.savedCount = this.savedByUsers.size();
+        this.isTrending = this.savedCount > 1;
+    }
+
+    public int getSavedCount() {
+        return savedCount;
+    }
+
+    public void setSavedCount(int savedCount) {
+        this.savedCount = savedCount;
+        this.isTrending = savedCount > 1;
+    }
+
+    public boolean isSavedByCurrentUser() {
+        return savedByCurrentUser;
+    }
+
+    public void setSavedByCurrentUser(boolean savedByCurrentUser) {
+        this.savedByCurrentUser = savedByCurrentUser;
+    }
+
+    public boolean isTrending() {
+        return isTrending;
+    }
+
+    public void setTrending(boolean trending) {
+        isTrending = trending;
     }
 }

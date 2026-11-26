@@ -10,6 +10,16 @@ let activeFilter = 'ALL';
 let searchQuery = '';
 let currentPreview = null;
 
+// Social & Feed View State
+let currentView = 'clips'; // 'clips' | 'discover'
+let feedPosts = [];
+let feedPage = 0;
+let feedHasMore = true;
+let feedLoading = false;
+let feedObserver = null;
+let touchStartX = 0;
+let touchStartY = 0;
+
 // DOM Elements
 const authSection = document.getElementById('authSection');
 const dashboardSection = document.getElementById('dashboardSection');
@@ -20,6 +30,30 @@ const userEmailLabel = document.getElementById('userEmailLabel');
 const welcomeUsername = document.getElementById('welcomeUsername');
 const logoutBtn = document.getElementById('logoutBtn');
 const offlineBadge = document.getElementById('offlineBadge');
+
+// Navigation Tabs & Viewport
+const viewsViewport = document.getElementById('viewsViewport');
+const viewsTrack = document.getElementById('viewsTrack');
+const viewClipsTab = document.getElementById('viewClipsTab');
+const viewDiscoverTab = document.getElementById('viewDiscoverTab');
+const viewSwitchIndicator = document.getElementById('viewSwitchIndicator');
+const myClipsBadge = document.getElementById('myClipsBadge');
+const swipeHintPill = document.getElementById('swipeHintPill');
+
+// Discover Feed Elements
+const discoverFeedGrid = document.getElementById('discoverFeedGrid');
+const feedLoadingSpinner = document.getElementById('feedLoadingSpinner');
+const feedEndMarker = document.getElementById('feedEndMarker');
+const feedSentinel = document.getElementById('feedSentinel');
+
+// User Profile Modal Elements
+const userProfileModal = document.getElementById('userProfileModal');
+const closeProfileModalBtn = document.getElementById('closeProfileModalBtn');
+const profileModalAvatar = document.getElementById('profileModalAvatar');
+const profileModalUsername = document.getElementById('profileModalUsername');
+const profileModalJoined = document.getElementById('profileModalJoined');
+const profileModalTotal = document.getElementById('profileModalTotal');
+const profilePostsGrid = document.getElementById('profilePostsGrid');
 
 // Helper to extract username from email (everything before @)
 function extractUsername(email) {
@@ -45,6 +79,7 @@ const savePostBtn = document.getElementById('savePostBtn');
 
 const previewCard = document.getElementById('previewCard');
 const previewPlatformBadge = document.getElementById('previewPlatformBadge');
+const previewSocialAlert = document.getElementById('previewSocialAlert');
 const previewImage = document.getElementById('previewImage');
 const previewTitle = document.getElementById('previewTitle');
 const previewAuthor = document.getElementById('previewAuthor');
@@ -210,9 +245,74 @@ function setupEventListeners() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closePwaInstallModal();
+    if (e.key === 'Escape') {
+      closePwaInstallModal();
+      closeUserProfileModal();
+    }
   });
 
+  // Navigation View Tabs
+  if (viewClipsTab) {
+    viewClipsTab.addEventListener('click', () => switchView('clips'));
+  }
+  if (viewDiscoverTab) {
+    viewDiscoverTab.addEventListener('click', () => switchView('discover'));
+  }
+
+  // Touch Gesture Handling: Slide thumb from right to left to open Discover feed
+  if (viewsViewport) {
+    viewsViewport.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    viewsViewport.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length === 1) {
+        const touchEndX = e.changedTouches[0].clientX;
+        const touchEndY = e.changedTouches[0].clientY;
+        const deltaX = touchEndX - touchStartX;
+        const deltaY = touchEndY - touchStartY;
+
+        // Ensure predominantly horizontal swipe
+        if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) {
+          if (deltaX < 0) {
+            // Swiped right-to-left -> Discover
+            switchView('discover');
+          } else {
+            // Swiped left-to-right -> My Clips
+            switchView('clips');
+          }
+        }
+      }
+    }, { passive: true });
+  }
+
+  // User Profile Modal Controls
+  if (closeProfileModalBtn) {
+    closeProfileModalBtn.addEventListener('click', closeUserProfileModal);
+  }
+  if (userProfileModal) {
+    userProfileModal.addEventListener('click', (e) => {
+      if (e.target === userProfileModal) closeUserProfileModal();
+    });
+  }
+
+  // Saved By Users Modal Controls
+  const closeSavedModalBtn = document.getElementById('closeSavedUsersModalBtn');
+  const savedUsersModal = document.getElementById('savedUsersModal');
+  if (closeSavedModalBtn) {
+    closeSavedModalBtn.addEventListener('click', closeSavedUsersModal);
+  }
+  if (savedUsersModal) {
+    savedUsersModal.addEventListener('click', (e) => {
+      if (e.target === savedUsersModal) closeSavedUsersModal();
+    });
+  }
+
+  // Setup Endless Scroll Observer for Discover Feed
+  setupFeedObserver();
 
   // Auth Form Handlers
   emailForm.addEventListener('submit', handleRequestOtp);
@@ -224,7 +324,7 @@ function setupEventListeners() {
   clipForm.addEventListener('submit', handleSavePost);
   pasteBtn.addEventListener('click', handleClipboardPaste);
   urlInput.addEventListener('paste', handleAutoSaveOnPaste);
-  urlInput.addEventListener('input', debounce(handleUrlInput, 500));
+  urlInput.addEventListener('input', debounce(handleUrlInput, 400));
 
   // Filters & Search
   filterPills.forEach(pill => {
@@ -282,6 +382,486 @@ function setupEventListeners() {
       if (token) fetchPosts();
     });
   }
+}
+
+// Switch between My Clips and Discover Feed
+function switchView(viewName) {
+  if (viewName === currentView) return;
+  currentView = viewName;
+
+  const panelMyClips = document.getElementById('panelMyClips');
+  const panelDiscover = document.getElementById('panelDiscover');
+  const isMobile = window.innerWidth <= 768;
+
+  if (viewName === 'discover') {
+    if (viewClipsTab) viewClipsTab.classList.remove('active');
+    if (viewDiscoverTab) viewDiscoverTab.classList.add('active');
+    if (viewSwitchIndicator) viewSwitchIndicator.style.transform = 'translateX(100%)';
+
+    if (panelMyClips) panelMyClips.classList.remove('active');
+    if (panelDiscover) panelDiscover.classList.add('active');
+
+    if (isMobile && viewsTrack) {
+      viewsTrack.style.transform = 'translateX(-50%)';
+    } else if (viewsTrack) {
+      viewsTrack.style.transform = 'none';
+    }
+
+    if (swipeHintPill) swipeHintPill.innerHTML = '<span>← Slide right to My Clips</span>';
+    if (feedPosts.length === 0) {
+      loadDiscoverFeed(true);
+    }
+  } else {
+    if (viewClipsTab) viewClipsTab.classList.add('active');
+    if (viewDiscoverTab) viewDiscoverTab.classList.remove('active');
+    if (viewSwitchIndicator) viewSwitchIndicator.style.transform = 'translateX(0)';
+
+    if (panelMyClips) panelMyClips.classList.add('active');
+    if (panelDiscover) panelDiscover.classList.remove('active');
+
+    if (isMobile && viewsTrack) {
+      viewsTrack.style.transform = 'translateX(0%)';
+    } else if (viewsTrack) {
+      viewsTrack.style.transform = 'none';
+    }
+
+    if (swipeHintPill) swipeHintPill.innerHTML = '<span>Slide left to Discover <strong>→</strong></span>';
+  }
+}
+
+// Window resize listener to sync layout across breakpoints
+window.addEventListener('resize', () => {
+  const isMobile = window.innerWidth <= 768;
+  if (viewsTrack) {
+    if (isMobile) {
+      viewsTrack.style.transform = currentView === 'discover' ? 'translateX(-50%)' : 'translateX(0%)';
+    } else {
+      viewsTrack.style.transform = 'none';
+    }
+  }
+});
+
+// Endless Scroll Intersection Observer for Feed
+function setupFeedObserver() {
+  if (!window.IntersectionObserver || !feedSentinel) return;
+
+  if (feedObserver) feedObserver.disconnect();
+
+  feedObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting && currentView === 'discover' && feedHasMore && !feedLoading) {
+        loadDiscoverFeed(false);
+      }
+    });
+  }, { rootMargin: '300px' });
+
+  feedObserver.observe(feedSentinel);
+}
+
+// Fetch Paginated Discover Feed
+async function loadDiscoverFeed(isReset = false) {
+  if (feedLoading || (!isReset && !feedHasMore)) return;
+  feedLoading = true;
+
+  if (isReset) {
+    feedPage = 0;
+    feedHasMore = true;
+    feedPosts = [];
+    if (discoverFeedGrid) discoverFeedGrid.innerHTML = '';
+    if (feedEndMarker) feedEndMarker.classList.add('hidden');
+  }
+
+  if (feedLoadingSpinner) feedLoadingSpinner.classList.remove('hidden');
+
+  try {
+    const res = await fetch(`${API_BASE}/posts/feed?page=${feedPage}&size=10`, {
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const newItems = Array.isArray(data) ? data : (data.content || []);
+      feedPosts = feedPosts.concat(newItems);
+      feedHasMore = Array.isArray(data) ? (newItems.length >= 10) : (!data.last && newItems.length > 0);
+      feedPage++;
+
+      renderDiscoverFeed(newItems, isReset);
+
+      if (!feedHasMore && feedEndMarker) {
+        feedEndMarker.classList.remove('hidden');
+      }
+    } else {
+      console.warn('[Discover Feed] API returned error:', res.status);
+    }
+  } catch (err) {
+    console.error('[Discover Feed] Network error loading feed:', err);
+  } finally {
+    feedLoading = false;
+    if (feedLoadingSpinner) feedLoadingSpinner.classList.add('hidden');
+  }
+}
+
+// Render Discover Feed Cards (Excludes current user's links)
+function renderDiscoverFeed(newItems, isReset) {
+  if (!discoverFeedGrid) return;
+
+  const currentUsername = extractUsername(userEmail);
+
+  // Filter out any link saved by the current user or already in the user's saved clips
+  const communityItems = (newItems || []).filter(post => {
+    const isMine = post.savedByCurrentUser || 
+                   (post.savedByUsername && post.savedByUsername.toLowerCase() === currentUsername.toLowerCase()) ||
+                   posts.some(p => p.url === post.url);
+    return !isMine;
+  });
+
+  if (isReset && communityItems.length === 0) {
+    discoverFeedGrid.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🌐</div>
+        <h4>No New Community Recommendations Yet</h4>
+        <p>Links saved by other community members will appear here for you to discover.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const html = communityItems.map(post => createFeedCardHTML(post)).join('');
+  if (isReset) {
+    discoverFeedGrid.innerHTML = html;
+  } else {
+    discoverFeedGrid.insertAdjacentHTML('beforeend', html);
+  }
+
+  attachFeedActionHandlers();
+}
+
+// Create HTML for a Community Feed Post (Facebook-style card)
+function createFeedCardHTML(post) {
+  const username = post.savedByUsername || 'user';
+  const initial = username.charAt(0).toUpperCase();
+  const dateStr = formatRelativeTime(post.createdAt);
+
+  let mediaHTML = '';
+  if (post.platform === 'YOUTUBE' && post.contentHtml) {
+    mediaHTML = `<div class="feed-media">${post.contentHtml}</div>`;
+  } else if (post.thumbnailUrl) {
+    mediaHTML = `
+      <div class="feed-media">
+        <img src="${escapeHtml(post.thumbnailUrl)}" alt="${escapeHtml(post.title)}" loading="lazy" onerror="this.src='https://via.placeholder.com/600x320?text=No+Preview'">
+      </div>
+    `;
+  }
+
+  const trendingBadge = (post.trending || post.savedCount > 1)
+    ? `<span class="trending-badge">🔥 Popular (${post.savedCount} saves)</span>`
+    : '';
+
+  // Social proof text
+  let socialText = `Saved by <a href="profile.html?u=${encodeURIComponent(username)}" target="_blank" rel="noopener" class="feed-social-author-link" onclick="event.stopPropagation()">@${escapeHtml(username)}</a>`;
+  if (post.savedCount > 1) {
+    const extra = post.savedCount - 1;
+    socialText = `Saved by <a href="profile.html?u=${encodeURIComponent(username)}" target="_blank" rel="noopener" class="feed-social-author-link" onclick="event.stopPropagation()">@${escapeHtml(username)}</a> and <button type="button" class="feed-social-extra-btn" onclick="openSavedUsersModal('${escapeHtml(post.url)}', event)">${extra} other ${extra === 1 ? 'user' : 'users'}</button>`;
+  }
+
+  const isAlreadySaved = post.savedByCurrentUser || posts.some(p => p.url === post.url);
+
+  return `
+    <article class="feed-card" id="feed-card-${post.id}">
+      <header class="feed-card-header feed-header">
+        <div class="feed-user-meta feed-creator-info">
+          <a href="profile.html?u=${encodeURIComponent(username)}" target="_blank" rel="noopener" class="feed-creator-link" title="View @${escapeHtml(username)}'s profile">
+            <div class="feed-avatar">${initial}</div>
+            <div class="feed-user-info">
+              <span class="feed-username">@${escapeHtml(username)}</span>
+              <span class="feed-time-text feed-timestamp">${dateStr}</span>
+            </div>
+          </a>
+        </div>
+        <div class="feed-header-badges feed-badges">
+          <span class="platform-tag ${post.platform}">${post.platform}</span>
+          ${trendingBadge}
+        </div>
+      </header>
+
+      <div class="feed-card-body feed-body">
+        <h4 class="feed-card-title feed-title">
+          <a href="${escapeHtml(post.url)}" target="_blank" rel="noopener">${escapeHtml(post.title)}</a>
+        </h4>
+        ${post.author ? `<div class="feed-card-author feed-author-tag">via ${escapeHtml(post.author)}</div>` : ''}
+        ${post.description ? `<p class="feed-card-desc feed-desc">${escapeHtml(post.description)}</p>` : ''}
+        ${mediaHTML}
+      </div>
+
+      <div class="feed-social-bar clickable" onclick="openSavedUsersModal('${escapeHtml(post.url)}', event)" title="Click to view all who saved this">
+        <span class="feed-social-icon">👥</span>
+        <span class="feed-social-users">${socialText}</span>
+      </div>
+
+      <footer class="feed-action-bar">
+        <a href="${escapeHtml(post.url)}" target="_blank" rel="noopener" class="feed-action-btn">
+          <span>Open Link</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+        </a>
+
+        <button type="button" 
+                class="feed-action-btn feed-save-btn ${isAlreadySaved ? 'saved' : ''}" 
+                data-url="${escapeHtml(post.url)}"
+                ${isAlreadySaved ? 'disabled' : ''}>
+          ${isAlreadySaved ? '<span>✓ Saved</span>' : '<span>+ Save to My Clips</span>'}
+        </button>
+
+        <button type="button" class="feed-action-btn feed-share-btn" data-url="${escapeHtml(post.url)}" data-title="${escapeHtml(post.title)}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          <span>Share</span>
+        </button>
+      </footer>
+    </article>
+  `;
+}
+
+// Attach Event Handlers to Feed Action Buttons
+function attachFeedActionHandlers() {
+  document.querySelectorAll('.feed-save-btn:not([disabled])').forEach(btn => {
+    btn.onclick = async (e) => {
+      const url = e.currentTarget.dataset.url;
+      if (!url) return;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Saving...</span>';
+      await savePostFromUrl(url);
+      btn.classList.add('saved');
+      btn.innerHTML = '<span>✓ Saved</span>';
+    };
+  });
+
+  document.querySelectorAll('.feed-share-btn').forEach(btn => {
+    btn.onclick = (e) => {
+      const url = e.currentTarget.dataset.url;
+      const title = e.currentTarget.dataset.title;
+      if (navigator.share) {
+        navigator.share({ title, url }).catch(() => {});
+      } else {
+        navigator.clipboard.writeText(url).then(() => {
+          showToast('Link copied to clipboard!', 'success');
+        });
+      }
+    };
+  });
+}
+
+// Open Dedicated User Public Profile Page (Facebook-style view in a new page)
+function openUserProfile(username) {
+  if (!username) return;
+  const cleanUsername = username.replace(/^@/, '').trim();
+  window.open(`profile.html?u=${encodeURIComponent(cleanUsername)}`, '_blank');
+}
+
+function closeUserProfileModal() {
+  if (userProfileModal) userProfileModal.classList.add('hidden');
+}
+
+// Open "People Who Saved This Link" Modal
+async function openSavedUsersModal(targetUrl, e) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  if (!targetUrl) return;
+
+  const modal = document.getElementById('savedUsersModal');
+  const subtitle = document.getElementById('savedUsersModalSubtitle');
+  const tag = document.getElementById('savedUsersPlatformTag');
+  const title = document.getElementById('savedUsersLinkTitle');
+  const extLink = document.getElementById('savedUsersExternalLink');
+  const listContainer = document.getElementById('savedUsersList');
+
+  if (!modal || !listContainer) return;
+
+  const cleanTarget = targetUrl.replace(/&amp;/g, '&');
+
+  // Find post in memory if available
+  const match = posts.find(p => p.url === targetUrl || p.url === cleanTarget) ||
+                discoverPosts.find(p => p.url === targetUrl || p.url === cleanTarget) ||
+                (currentPreview && (currentPreview.url === targetUrl || currentPreview.url === cleanTarget) ? currentPreview : null);
+
+  const postTitle = (match && match.title) ? match.title : cleanTarget;
+  const platform = (match && match.platform) ? match.platform : 'LINK';
+
+  if (tag) {
+    tag.textContent = platform;
+    tag.className = `platform-tag ${platform}`;
+  }
+  if (title) title.textContent = postTitle;
+  if (extLink) extLink.href = cleanTarget;
+
+  // Initial immediate render with local data if available
+  const initialUsers = (match && match.savedByUsers && match.savedByUsers.length > 0)
+    ? match.savedByUsers
+    : [];
+
+  const initialCount = (match && match.savedCount) ? match.savedCount : (initialUsers.length || 1);
+  if (subtitle) {
+    subtitle.textContent = `Saved by ${initialCount} ${initialCount === 1 ? 'community member' : 'community members'}`;
+  }
+
+  const currentUsername = userEmail ? extractUsername(userEmail) : '';
+
+  if (initialUsers.length > 0) {
+    listContainer.innerHTML = initialUsers.map(uname => renderSavedUserSkeletonRow(uname, currentUsername)).join('');
+  } else {
+    listContainer.innerHTML = `
+      <div style="padding: 28px; text-align: center; color: var(--text-muted); font-size: 0.9rem;">
+        <div class="feed-spinner-ring" style="margin: 0 auto 12px;"></div>
+        <span>Loading community members...</span>
+      </div>
+    `;
+  }
+
+  modal.classList.remove('hidden');
+
+  // Fetch enriched details from backend
+  try {
+    const res = await fetch(`${API_BASE}/posts/savers?url=${encodeURIComponent(cleanTarget)}`, {
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+    });
+
+    if (res.ok) {
+      const savers = await res.json();
+      if (Array.isArray(savers) && savers.length > 0) {
+        if (subtitle) {
+          subtitle.textContent = `Saved by ${savers.length} ${savers.length === 1 ? 'community member' : 'community members'}`;
+        }
+        listContainer.innerHTML = savers.map(saver => renderSavedUserDetailRow(saver, currentUsername)).join('');
+      } else if (initialUsers.length === 0) {
+        listContainer.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--text-muted);">No savers found for this link.</div>`;
+      }
+    }
+  } catch (err) {
+    console.warn('[rel8] Could not fetch enriched savers details:', err);
+  }
+}
+
+function renderSavedUserSkeletonRow(username, currentUsername) {
+  const isMe = currentUsername && username.toLowerCase() === currentUsername.toLowerCase();
+  const initial = username.charAt(0).toUpperCase();
+
+  return `
+    <div class="saved-user-row">
+      <div class="saved-user-info-side">
+        <div class="saved-user-avatar">${initial}</div>
+        <div class="saved-user-text">
+          <div class="saved-user-name-row">
+            <a href="profile.html?u=${encodeURIComponent(username)}" target="_blank" rel="noopener" class="saved-user-name">@${escapeHtml(username)}</a>
+            ${isMe ? '<span class="saved-user-you-tag">You</span>' : ''}
+          </div>
+          <span class="saved-user-subtext">Community Member</span>
+        </div>
+      </div>
+      <a href="profile.html?u=${encodeURIComponent(username)}" target="_blank" rel="noopener" class="saved-user-action-btn">
+        <span>View Profile</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+      </a>
+    </div>
+  `;
+}
+
+function renderSavedUserDetailRow(saver, currentUsername) {
+  const username = saver.username || 'user';
+  const isMe = saver.isCurrentUser || (currentUsername && username.toLowerCase() === currentUsername.toLowerCase());
+  const initial = username.charAt(0).toUpperCase();
+  const joinedDate = saver.memberSince ? new Date(saver.memberSince).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '';
+  const totalClips = saver.totalSaved !== undefined ? `${saver.totalSaved} ${saver.totalSaved === 1 ? 'clip' : 'clips'}` : '';
+
+  let subtext = 'Community Member';
+  if (joinedDate && totalClips) {
+    subtext = `Joined ${joinedDate} • ${totalClips}`;
+  } else if (joinedDate) {
+    subtext = `Member since ${joinedDate}`;
+  }
+
+  return `
+    <div class="saved-user-row">
+      <div class="saved-user-info-side">
+        <div class="saved-user-avatar">${initial}</div>
+        <div class="saved-user-text">
+          <div class="saved-user-name-row">
+            <a href="profile.html?u=${encodeURIComponent(username)}" target="_blank" rel="noopener" class="saved-user-name">@${escapeHtml(username)}</a>
+            ${isMe ? '<span class="saved-user-you-tag">You</span>' : ''}
+          </div>
+          <span class="saved-user-subtext">${escapeHtml(subtext)}</span>
+        </div>
+      </div>
+      <a href="profile.html?u=${encodeURIComponent(username)}" target="_blank" rel="noopener" class="saved-user-action-btn">
+        <span>View Profile</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+      </a>
+    </div>
+  `;
+}
+
+function closeSavedUsersModal() {
+  const modal = document.getElementById('savedUsersModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+// Relative Time Formatting Utility
+function formatRelativeTime(dateInput) {
+  if (!dateInput) return 'Recently';
+  const date = new Date(dateInput);
+  const now = new Date();
+  const diffSec = Math.floor((now - date) / 1000);
+
+  if (diffSec < 60) return 'Just now';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  if (diffSec < 604800) return `${Math.floor(diffSec / 86400)}d ago`;
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+// Highlight Existing Post on Duplicate Attempt
+function highlightExistingPost(existingPostId) {
+  if (!existingPostId) return;
+
+  // Make sure we are in My Clips view
+  switchView('clips');
+
+  // Reset filters & search so the card is guaranteed to be rendered in the DOM
+  if (activeFilter !== 'ALL' || searchQuery !== '') {
+    activeFilter = 'ALL';
+    searchQuery = '';
+    filterPills.forEach(p => p.classList.toggle('active', p.dataset.filter === 'ALL'));
+    if (searchInput) searchInput.value = '';
+    renderPosts();
+  }
+
+  setTimeout(() => {
+    const card = document.getElementById(`post-card-${existingPostId}`);
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.remove('highlight-glow');
+      void card.offsetWidth; // Force CSS reflow to re-trigger animation
+      card.classList.add('highlight-glow');
+
+      setTimeout(() => {
+        card.classList.remove('highlight-glow');
+      }, 3000);
+    }
+  }, 120);
 }
 
 // Auth Handlers
@@ -458,6 +1038,10 @@ async function renderOfflinePosts() {
 
 // Render Gallery Grid
 function renderPosts() {
+  if (myClipsBadge) {
+    myClipsBadge.textContent = posts.length;
+  }
+
   let filtered = posts.filter(post => {
     const matchesFilter = activeFilter === 'ALL' || post.platform === activeFilter;
     const matchesSearch = !searchQuery || 
@@ -499,6 +1083,22 @@ function createPostCardHTML(post) {
     mediaHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#6b7280;font-size:0.9rem;">No Image Preview</div>`;
   }
 
+  // Social badge if other users have saved it
+  let socialBadgeHTML = '';
+  if (post.savedCount && post.savedCount > 1 && post.savedByUsers && post.savedByUsers.length > 1) {
+    const currentUsername = extractUsername(userEmail);
+    const others = post.savedByUsers.filter(u => u !== currentUsername);
+    if (others.length > 0) {
+      const firstUser = others[0];
+      const remainingOthers = others.length - 1;
+      socialBadgeHTML = `
+        <div class="card-social-badge clickable" onclick="openSavedUsersModal('${escapeHtml(post.url)}', event)" title="Click to view all ${post.savedCount} users who saved this">
+          <span>👥 Saved by ${post.savedCount} users (incl. <a href="profile.html?u=${encodeURIComponent(firstUser)}" target="_blank" rel="noopener" class="feed-social-author-link" onclick="event.stopPropagation()">@${escapeHtml(firstUser)}</a>${remainingOthers > 0 ? ` <span class="social-extra-pill">+${remainingOthers} more</span>` : ''})</span>
+        </div>
+      `;
+    }
+  }
+
   return `
     <div class="post-card" id="post-card-${post.id}">
       <div class="card-media">
@@ -508,6 +1108,7 @@ function createPostCardHTML(post) {
       <div class="card-body">
         <h4 class="card-title">${escapeHtml(post.title)}</h4>
         <div class="card-author">${escapeHtml(post.author || post.platform)}</div>
+        ${socialBadgeHTML}
         <p class="card-desc">${escapeHtml(post.description || '')}</p>
         <div class="card-footer">
           <span class="card-date">${dateStr}</span>
@@ -533,11 +1134,12 @@ function createPostCardHTML(post) {
   `;
 }
 
-// Live URL Input Preview
+// Live URL Input Preview with Social Awareness
 async function handleUrlInput() {
   const url = extractUrlFromText(urlInput.value);
   if (!url || !isValidUrl(url)) {
-    previewCard.classList.add('hidden');
+    if (previewCard) previewCard.classList.add('hidden');
+    if (previewSocialAlert) previewSocialAlert.classList.add('hidden');
     currentPreview = null;
     return;
   }
@@ -545,7 +1147,10 @@ async function handleUrlInput() {
   try {
     const res = await fetch(`${API_BASE}/posts/parse`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+      },
       body: JSON.stringify({ url })
     });
 
@@ -557,6 +1162,28 @@ async function handleUrlInput() {
       previewTitle.textContent = currentPreview.title;
       previewAuthor.textContent = currentPreview.author || currentPreview.platform;
       previewDescription.textContent = currentPreview.description || '';
+
+      // Live Social Proof Alert
+      if (previewSocialAlert) {
+        if (currentPreview.alreadySavedByYou) {
+          previewSocialAlert.className = 'preview-social-alert already-saved';
+          previewSocialAlert.innerHTML = '⚠️ <strong>Already saved by you</strong> (Cannot save twice)';
+          previewSocialAlert.classList.remove('hidden');
+        } else if (currentPreview.savedCount > 0 && currentPreview.savedByUsers && currentPreview.savedByUsers.length > 0) {
+          const names = currentPreview.savedByUsers.slice(0, 2).map(u => `@${escapeHtml(u)}`).join(', ');
+          const extra = currentPreview.savedCount - currentPreview.savedByUsers.slice(0, 2).length;
+          const extraText = extra > 0 ? ` +${extra} more` : '';
+          previewSocialAlert.className = 'preview-social-alert community-saved';
+          previewSocialAlert.innerHTML = `
+            <span>👥 Also saved by <strong>${names}</strong>${extraText}</span>
+            <button type="button" class="preview-social-view-btn" onclick="openSavedUsersModal('${escapeHtml(url)}', event)">View List (${currentPreview.savedCount})</button>
+          `;
+          previewSocialAlert.classList.remove('hidden');
+        } else {
+          previewSocialAlert.classList.add('hidden');
+        }
+      }
+
       previewCard.classList.remove('hidden');
     }
   } catch (err) {
@@ -564,7 +1191,7 @@ async function handleUrlInput() {
   }
 }
 
-// Core Save Post Logic
+// Core Save Post Logic (Duplicate prevention & highlight)
 async function savePostFromUrl(rawUrl) {
   const url = extractUrlFromText(rawUrl);
   if (!url || !isValidUrl(url)) {
@@ -595,7 +1222,8 @@ async function savePostFromUrl(rawUrl) {
       const newPost = await res.json();
       showToast('Post clipped & saved!', 'success');
       urlInput.value = '';
-      previewCard.classList.add('hidden');
+      if (previewCard) previewCard.classList.add('hidden');
+      if (previewSocialAlert) previewSocialAlert.classList.add('hidden');
       currentPreview = null;
 
       // Add to start of array and update cache
@@ -603,6 +1231,19 @@ async function savePostFromUrl(rawUrl) {
       renderPosts();
       if (window.DuffleDB) {
         window.DuffleDB.saveSinglePostToCache(newPost);
+      }
+    } else if (res.status === 409) {
+      // Duplicate post blocked!
+      const errData = await res.json();
+      console.warn('[Posts] Duplicate link blocked:', errData);
+      showToast(errData.error || 'You already saved this link! Showing existing clip.', 'error');
+      urlInput.value = '';
+      if (previewCard) previewCard.classList.add('hidden');
+      if (previewSocialAlert) previewSocialAlert.classList.add('hidden');
+      currentPreview = null;
+
+      if (errData.existingPostId) {
+        highlightExistingPost(errData.existingPostId);
       }
     } else {
       const errData = await res.json();
@@ -742,7 +1383,7 @@ async function handleShareTarget() {
 
     if (res.ok) {
       const saved = await res.json();
-      console.info('[Duffle Share] Successfully saved:', saved.title);
+      console.info('[rel8 Share] Successfully saved:', saved.title);
 
       if (window.duffleDB) {
         await window.duffleDB.savePost(saved);
@@ -754,7 +1395,7 @@ async function handleShareTarget() {
         if (shareSavedTitle) shareSavedTitle.textContent = saved.title;
       }
 
-      // Auto-disappear / return to Facebook/Reddit after 900ms
+      // Auto-disappear / return to calling app after 900ms
       setTimeout(() => {
         closeShareWindow();
       }, 900);
@@ -839,3 +1480,9 @@ function debounce(func, wait) {
     timeout = setTimeout(() => func.apply(this, args), wait);
   };
 }
+
+// Global window exposure for inline onclick handlers
+window.openUserProfile = openUserProfile;
+window.switchView = switchView;
+window.openSavedUsersModal = openSavedUsersModal;
+window.closeSavedUsersModal = closeSavedUsersModal;
