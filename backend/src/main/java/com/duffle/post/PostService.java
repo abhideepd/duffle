@@ -90,8 +90,11 @@ public class PostService {
     }
 
     public List<PostResponse> getUserPosts(Long userId) {
+        log.info("Fetching saved posts for userId={}", userId);
         List<Post> posts = postRepository.findByUserIdOrderByCreatedAtDesc(userId);
-        return enrichPosts(posts, userId);
+        List<PostResponse> enriched = enrichPosts(posts, userId);
+        log.info("Enriched and returning {} post(s) for userId={}", enriched.size(), userId);
+        return enriched;
     }
 
     public List<PostResponse> getCommunityFeed(Long currentUserId, int page, int size) {
@@ -143,6 +146,8 @@ public class PostService {
         List<Post> posts = postRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
         List<PostResponse> enrichedPosts = enrichPosts(posts, currentUserId);
         long totalSaved = postRepository.countByUserId(user.getId());
+        log.info("Public profile resolved for user @{} (userId={}): {} posts returned, totalSaved={}", 
+                user.getUsername(), user.getId(), enrichedPosts.size(), totalSaved);
 
         return new UserProfileResponse(user.getUsername(), totalSaved, user.getCreatedAt(), enrichedPosts);
     }

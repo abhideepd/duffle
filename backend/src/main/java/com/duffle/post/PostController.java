@@ -51,7 +51,8 @@ public class PostController {
     @GetMapping
     public ResponseEntity<List<PostResponse>> getPosts(HttpServletRequest httpServletRequest) {
         Long userId = (Long) httpServletRequest.getAttribute("currentUserId");
-        log.debug("Received request to fetch posts for userId={}", userId);
+        // log.debug("Received request to fetch posts for userId={}", userId);
+        log.info("Received request to fetch posts for userId={}", userId);
 
         List<PostResponse> posts = postService.getUserPosts(userId);
         log.info("Fetched {} posts for userId={}", posts.size(), userId);
@@ -65,9 +66,11 @@ public class PostController {
             HttpServletRequest httpServletRequest) {
 
         Long userId = (Long) httpServletRequest.getAttribute("currentUserId");
-        log.debug("Fetching community feed page={} size={} for userId={}", page, size, userId);
+        // log.debug("Fetching community feed page={} size={} for userId={}", page, size, userId);
+        log.info("Fetching community feed page={} size={} for userId={}", page, size, userId);
 
         List<PostResponse> feed = postService.getCommunityFeed(userId, page, size);
+        log.info("Returned {} feed posts for userId={} (page={}, size={})", feed.size(), userId, page, size);
         return ResponseEntity.ok(feed);
     }
 
@@ -81,10 +84,13 @@ public class PostController {
 
         try {
             UserProfileResponse profile = postService.getUserPublicProfile(username, userId);
+            log.info("Successfully fetched public profile for username='{}' ({} posts)", username, profile.getPosts() != null ? profile.getPosts().size() : 0);
             return ResponseEntity.ok(profile);
         } catch (NoSuchElementException e) {
+            log.warn("Public profile not found for username='{}': {}", username, e.getMessage());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
         } catch (IllegalArgumentException e) {
+            log.warn("Invalid profile request for username='{}': {}", username, e.getMessage());
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
@@ -122,6 +128,7 @@ public class PostController {
         log.info("Received request to parse URL preview: {} (userId={})", url, userId);
 
         ParsePreviewResponse response = postService.previewUrl(url, userId);
+        log.info("URL preview parsed successfully: platform={}, title='{}'", response.getPlatform(), response.getTitle());
         return ResponseEntity.ok(response);
     }
 
@@ -131,6 +138,8 @@ public class PostController {
             HttpServletRequest httpServletRequest) {
         Long userId = (Long) httpServletRequest.getAttribute("currentUserId");
         log.info("Fetching savers for URL='{}' requested by userId={}", url, userId);
-        return ResponseEntity.ok(postService.getSaversForUrl(url, userId));
+        List<Map<String, Object>> savers = postService.getSaversForUrl(url, userId);
+        log.info("Found and returned {} saver(s) for URL='{}'", savers.size(), url);
+        return ResponseEntity.ok(savers);
     }
 }
