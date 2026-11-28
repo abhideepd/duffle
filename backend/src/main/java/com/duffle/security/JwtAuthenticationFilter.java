@@ -38,7 +38,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String email = jwtUtil.getEmailFromToken(token);
                 Long userId = jwtUtil.getUserIdFromToken(token);
 
-                log.debug("Authenticated request [{}] {} for user [userId={}, email={}]", 
+                // log.debug("Authenticated request [{}] {} for user [userId={}, email={}]", 
+                //         request.getMethod(), request.getRequestURI(), userId, email);
+                log.info("🔐 [{}] {} - Authenticated (userId={}, email={})", 
                         request.getMethod(), request.getRequestURI(), userId, email);
 
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
@@ -53,7 +55,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         request.getMethod(), request.getRequestURI());
             }
         } else {
-            log.trace("Unauthenticated request [{}] {}", request.getMethod(), request.getRequestURI());
+            // log.trace("Unauthenticated request [{}] {}", request.getMethod(), request.getRequestURI());
+            String uri = request.getRequestURI();
+            if (uri.startsWith("/api/")) {
+                log.info("🌐 [{}] {} - Public/Unauthenticated API request", request.getMethod(), uri);
+            } else {
+                log.debug("🌐 [{}] {} - Static resource request", request.getMethod(), uri);
+            }
         }
 
         filterChain.doFilter(request, response);
