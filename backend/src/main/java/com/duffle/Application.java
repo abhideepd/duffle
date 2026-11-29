@@ -8,8 +8,11 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 
+import javax.sql.DataSource;
 import java.awt.Desktop;
 import java.net.URI;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 
 @SpringBootApplication
 public class Application {
@@ -28,6 +31,25 @@ public class Application {
     public static void main(String[] args) {
         System.setProperty("java.awt.headless", "false");
         SpringApplication.run(Application.class, args);
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void logDatabaseDetailsOnStartup(ApplicationReadyEvent event) {
+        try {
+            DataSource ds = event.getApplicationContext().getBean(DataSource.class);
+            try (Connection conn = ds.getConnection()) {
+                DatabaseMetaData meta = conn.getMetaData();
+                log.info("================================================================================");
+                log.info("🗄️  ACTIVE DATABASE CONNECTION ON STARTUP:");
+                log.info("   Product : {} ({})", meta.getDatabaseProductName(), meta.getDatabaseProductVersion());
+                log.info("   JDBC URL: {}", meta.getURL());
+                log.info("   User    : {}", meta.getUserName());
+                log.info("   Driver  : {} ({})", meta.getDriverName(), meta.getDriverVersion());
+                log.info("================================================================================");
+            }
+        } catch (Exception e) {
+            log.warn("⚠️ Could not extract database metadata on startup: {}", e.getMessage());
+        }
     }
 
     @EventListener(ApplicationReadyEvent.class)
