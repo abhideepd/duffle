@@ -54,7 +54,8 @@ public class MetadataExtractorService {
 
         for (MetadataExtractor extractor : extractors) {
             if (extractor.supports(url)) {
-                log.debug("Delegating to extractor: {} for URL: {}", extractor.getClass().getSimpleName(), url);
+                // log.debug("Delegating to extractor: {} for URL: {}", extractor.getClass().getSimpleName(), url);
+                log.info("Delegating to extractor: {} for URL: {}", extractor.getClass().getSimpleName(), url);
                 try {
                     ParsePreviewResponse response = extractor.extract(url);
                     if (response != null) {
@@ -67,7 +68,8 @@ public class MetadataExtractorService {
             }
         }
 
-        log.debug("No platform extractor handled URL, using fallback: {}", url);
+        // log.debug("No platform extractor handled URL, using fallback: {}", url);
+        log.info("No platform extractor handled URL, using fallback: {}", url);
         return fallbackExtractor.extract(url);
     }
 }

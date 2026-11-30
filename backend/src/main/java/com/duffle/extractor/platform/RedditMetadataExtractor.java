@@ -59,7 +59,8 @@ public class RedditMetadataExtractor implements MetadataExtractor {
 
         Document ogDoc = null;
         try {
-            log.debug("Fetching Reddit OpenGraph metadata for {}", inputUrl);
+            // log.debug("Fetching Reddit OpenGraph metadata for {}", inputUrl);
+            log.info("Fetching Reddit OpenGraph metadata for {}", inputUrl);
             Connection.Response resp = Jsoup.connect(inputUrl)
                     .userAgent(ExtractorUtils.USER_AGENT_TWITTERBOT)
                     .followRedirects(true)
@@ -140,7 +141,8 @@ public class RedditMetadataExtractor implements MetadataExtractor {
             try {
                 String oembedUrl = "https://www.reddit.com/oembed?url=" +
                         URLEncoder.encode(canonicalUrl, StandardCharsets.UTF_8) + "&format=json";
-                log.debug("Fetching Reddit oEmbed for canonical URL: {}", canonicalUrl);
+                // log.debug("Fetching Reddit oEmbed for canonical URL: {}", canonicalUrl);
+                log.info("Fetching Reddit oEmbed for canonical URL: {}", canonicalUrl);
                 Document oembedDoc = Jsoup.connect(oembedUrl)
                         .ignoreContentType(true)
                         .userAgent(ExtractorUtils.USER_AGENT_TWITTERBOT)
@@ -164,7 +166,8 @@ public class RedditMetadataExtractor implements MetadataExtractor {
                     embedHtml = html.trim();
                 }
             } catch (Exception e) {
-                log.debug("Reddit oEmbed lookup skipped or failed for {}: {}", canonicalUrl, e.getMessage());
+                // log.debug("Reddit oEmbed lookup skipped or failed for {}: {}", canonicalUrl, e.getMessage());
+                log.info("Reddit oEmbed lookup skipped or failed for {}: {}", canonicalUrl, e.getMessage());
             }
         }
 

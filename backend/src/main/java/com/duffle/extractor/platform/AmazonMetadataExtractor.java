@@ -44,7 +44,8 @@ public class AmazonMetadataExtractor implements MetadataExtractor {
         String canonicalUrl = targetUrl;
 
         try {
-            log.debug("Fetching Amazon metadata for {}", targetUrl);
+            // log.debug("Fetching Amazon metadata for {}", targetUrl);
+            log.info("Fetching Amazon metadata for {}", targetUrl);
             Document doc = Jsoup.connect(targetUrl)
                     .userAgent(ExtractorUtils.USER_AGENT_BROWSER)
                     .timeout(ExtractorUtils.DEFAULT_TIMEOUT_MS)

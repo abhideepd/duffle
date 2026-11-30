@@ -136,7 +136,8 @@ public class FlipkartMetadataExtractor implements MetadataExtractor {
         if (u.contains("dl.flipkart.com/s/") || u.contains("fkrt.it/") || u.contains("fkrt.co/")) {
             for (int hop = 0; hop < 3; hop++) {
                 try {
-                    log.debug("Resolving Flipkart short link (hop {}): {}", hop, u);
+                    // log.debug("Resolving Flipkart short link (hop {}): {}", hop, u);
+                    log.info("Resolving Flipkart short link (hop {}): {}", hop, u);
                     Connection.Response resp = Jsoup.connect(u)
                             .userAgent(ExtractorUtils.USER_AGENT_BROWSER)
                             .timeout(ExtractorUtils.DEFAULT_TIMEOUT_MS)
@@ -154,7 +155,8 @@ public class FlipkartMetadataExtractor implements MetadataExtractor {
                                 JsonNode node = objectMapper.readTree(body);
                                 location = node.path("RESPONSE").path("redirectUrl").asText(null);
                             } catch (Exception ex) {
-                                log.debug("Could not parse JSON redirectUrl: {}", ex.getMessage());
+                                // log.debug("Could not parse JSON redirectUrl: {}", ex.getMessage());
+                                log.info("Could not parse JSON redirectUrl: {}", ex.getMessage());
                             }
                         }
                     }
@@ -169,7 +171,8 @@ public class FlipkartMetadataExtractor implements MetadataExtractor {
                             }
                         }
                         String cleaned = cleanFlipkartTargetUrl(location);
-                        log.debug("Flipkart short link {} redirected to: {}", u, cleaned);
+                        // log.debug("Flipkart short link {} redirected to: {}", u, cleaned);
+                        log.info("Flipkart short link {} redirected to: {}", u, cleaned);
                         if (!cleaned.equals(u)) {
                             u = cleaned;
                             // If it's already a product page, stop resolving

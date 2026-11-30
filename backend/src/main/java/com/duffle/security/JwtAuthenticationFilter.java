@@ -60,7 +60,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (uri.startsWith("/api/")) {
                 log.info("🌐 [{}] {} - Public/Unauthenticated API request", request.getMethod(), uri);
             } else {
-                log.debug("🌐 [{}] {} - Static resource request", request.getMethod(), uri);
+                // log.debug("🌐 [{}] {} - Static resource request", request.getMethod(), uri);
+                log.info("🌐 [{}] {} - Static resource request", request.getMethod(), uri);
             }
         }
 
