@@ -32,7 +32,8 @@ public class FacebookMetadataExtractor implements MetadataExtractor {
         String embedHtml = "";
 
         try {
-            log.debug("Fetching Facebook OpenGraph metadata for {}", url);
+            // log.debug("Fetching Facebook OpenGraph metadata for {}", url);
+            log.info("Fetching Facebook OpenGraph metadata for {}", url);
             Document ogDoc = Jsoup.connect(url)
                     .userAgent(ExtractorUtils.USER_AGENT_FACEBOOK)
                     .timeout(ExtractorUtils.DEFAULT_TIMEOUT_MS)

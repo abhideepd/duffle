@@ -10,6 +10,7 @@ Tasks
 - people can kind of look into other's online habits
 - I want a summary of what I have liked over mail
 
+i want to introduce tags to my posts that i save. a post can have more than one tag and a tag can have more than one post. while saving the post, the user should have an option to select the tag of the post. each user can create multiple tags
 
 In Progress:
 - [ ] Integrate proper relational database

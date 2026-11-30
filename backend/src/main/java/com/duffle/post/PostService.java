@@ -52,7 +52,8 @@ public class PostService {
             throw new DuplicatePostException("You have already saved this link!", existing.get().getId());
         }
 
-        log.debug("Extracting metadata for new post URL: {}", url);
+        // log.debug("Extracting metadata for new post URL: {}", url);
+        log.info("Extracting metadata for new post URL: {}", url);
         ParsePreviewResponse meta = metadataExtractorService.extract(raw.isEmpty() ? url : raw);
 
         // Check if resolved canonical URL is already saved by user
@@ -167,7 +168,8 @@ public class PostService {
     public ParsePreviewResponse previewUrl(String rawUrl, Long currentUserId) {
         String raw = rawUrl != null ? rawUrl.trim() : "";
         String url = extractCleanUrl(raw);
-        log.debug("Generating URL preview for: {}", url);
+        // log.debug("Generating URL preview for: {}", url);
+        log.info("Generating URL preview for: {}", url);
         ParsePreviewResponse meta = metadataExtractorService.extract(raw.isEmpty() ? url : raw);
 
         // Check who all has saved this link

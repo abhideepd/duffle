@@ -35,7 +35,8 @@ public class GenericMetadataExtractor implements MetadataExtractor {
         String embedHtml = "";
 
         try {
-            log.debug("Fetching Generic OpenGraph metadata for {}", url);
+            // log.debug("Fetching Generic OpenGraph metadata for {}", url);
+            log.info("Fetching Generic OpenGraph metadata for {}", url);
             Document doc = Jsoup.connect(url)
                     .userAgent(ExtractorUtils.USER_AGENT_BROWSER)
                     .timeout(4000)

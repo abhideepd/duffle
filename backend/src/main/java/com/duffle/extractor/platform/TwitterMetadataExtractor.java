@@ -40,7 +40,8 @@ public class TwitterMetadataExtractor implements MetadataExtractor {
         String embedHtml = "<blockquote class=\"twitter-tweet\"><a href=\"" + url + "\"></a></blockquote>";
 
         try {
-            log.debug("Fetching Twitter OpenGraph metadata for {}", url);
+            // log.debug("Fetching Twitter OpenGraph metadata for {}", url);
+            log.info("Fetching Twitter OpenGraph metadata for {}", url);
             Document ogDoc = Jsoup.connect(url)
                     .userAgent(ExtractorUtils.USER_AGENT_BROWSER)
                     .timeout(4000)

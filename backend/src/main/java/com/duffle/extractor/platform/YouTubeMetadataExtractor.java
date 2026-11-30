@@ -50,7 +50,8 @@ public class YouTubeMetadataExtractor implements MetadataExtractor {
                 "<iframe width=\"100%\" height=\"315\" src=\"https://www.youtube.com/embed/" + videoId + "\" frameborder=\"0\" allowfullscreen></iframe>" : "";
 
         try {
-            log.debug("Fetching YouTube oEmbed metadata for videoId={}", videoId);
+            // log.debug("Fetching YouTube oEmbed metadata for videoId={}", videoId);
+            log.info("Fetching YouTube oEmbed metadata for videoId={}", videoId);
             Document doc = Jsoup.connect("https://www.youtube.com/oembed?url=" + url + "&format=json")
                     .ignoreContentType(true)
                     .timeout(4000)
@@ -61,7 +62,8 @@ public class YouTubeMetadataExtractor implements MetadataExtractor {
             if (jsonNode.hasNonNull("title")) title = jsonNode.get("title").asText();
             if (jsonNode.hasNonNull("author_name")) author = jsonNode.get("author_name").asText();
             if (jsonNode.hasNonNull("thumbnail_url")) thumbnailUrl = jsonNode.get("thumbnail_url").asText();
-            log.debug("Successfully retrieved YouTube oEmbed: title='{}', author='{}'", title, author);
+            // log.debug("Successfully retrieved YouTube oEmbed: title='{}', author='{}'", title, author);
+            log.info("Successfully retrieved YouTube oEmbed: title='{}', author='{}'", title, author);
         } catch (Exception e) {
             log.warn("YouTube oEmbed fetch failed ({}), attempting OpenGraph fallback for {}", e.getMessage(), url);
             try {
