@@ -1,17 +1,8 @@
+Current Run Configuration: nohup java -Dapp.open-browser=false -jar duffle-backend-0.0.1-SNAPSHOT.jar &
+
 # 1. Standard HTTP Execution (Default port 8080)
-java -XX:TieredStopAtLevel=1 -Dspring.output.ansi.enabled=always -Dfile.encoding=UTF-8 -Dapp.open-browser=false -jar duffle-backend-0.0.1-SNAPSHOT.jar
+sudo java -XX:TieredStopAtLevel=1 -Dspring.output.ansi.enabled=always -Dfile.encoding=UTF-8 -Dapp.open-browser=false -jar duffle-backend-0.0.1-SNAPSHOT.jar
 
-# 2. HTTPS with SSL via System Properties (Spring Boot 3.1+ native PEM support)
-java -XX:TieredStopAtLevel=1 -Dspring.output.ansi.enabled=always -Dfile.encoding=UTF-8 -Dapp.open-browser=false \
-  -Dserver.port=443 \
-  -Dserver.ssl.enabled=true \
-  -Dserver.ssl.certificate=/etc/letsencrypt/live/yourdomain.com/fullchain.pem \
-  -Dserver.ssl.certificate-private-key=/etc/letsencrypt/live/yourdomain.com/privkey.pem \
-  -jar duffle-backend-0.0.1-SNAPSHOT.jar
+sudo nohup java -Dapp.open-browser=false -jar duffle-backend-0.0.1-SNAPSHOT.jar &
 
-# 3. HTTPS in Background via nohup (Using Environment Variables)
-nohup env SERVER_PORT=443 SSL_ENABLED=true \
-  SSL_CERTIFICATE=/etc/letsencrypt/live/yourdomain.com/fullchain.pem \
-  SSL_CERTIFICATE_PRIVATE_KEY=/etc/letsencrypt/live/yourdomain.com/privkey.pem \
-  java -XX:TieredStopAtLevel=1 -Dspring.output.ansi.enabled=always -Dfile.encoding=UTF-8 -Dapp.open-browser=false \
-  -jar duffle-backend-0.0.1-SNAPSHOT.jar > app.log 2>&1 &
+ps -ef | grep java

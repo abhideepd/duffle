@@ -1,0 +1,15 @@
+# Caddy Configuration for Duffle
+# Automatic HTTPS via Let's Encrypt + Reverse Proxy to Spring Boot
+
+rel8.fyi, www.rel8.fyi, dafal.duckdns.org {
+    # Let's Encrypt contact email
+    tls abhideepd@gmail.com
+
+    # Enable transparent Gzip and Zstandard compression
+    encode zstd gzip
+
+    # Forward all traffic to the Spring Boot PWA container
+    reverse_proxy duffle-app:8080
+}
+
+

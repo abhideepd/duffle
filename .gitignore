@@ -3,6 +3,7 @@
 
 # Log file
 *.log
+logs/
 
 # BlueJ files
 *.ctxt
@@ -16,6 +17,7 @@
 *.nar
 *.ear
 *.zip
+!frontend/downloads/*.zip
 *.tar.gz
 *.rar
 

@@ -26,6 +26,7 @@ public class HealthController {
 
     @GetMapping({"/api/health", "/health"})
     public ResponseEntity<Map<String, Object>> healthCheck() {
+        log.info("Received request for health check endpoint (/api/health)");
         Map<String, Object> health = new LinkedHashMap<>();
         health.put("status", "UP");
         health.put("app", "Duffle");
@@ -37,7 +38,21 @@ public class HealthController {
         // Check database connectivity
         try (Connection conn = dataSource.getConnection()) {
             boolean dbValid = conn.isValid(1);
+            java.sql.DatabaseMetaData metaData = conn.getMetaData();
+            String dbProduct = metaData.getDatabaseProductName();
+            String dbVersion = metaData.getDatabaseProductVersion();
+            String dbUrl = metaData.getURL();
+            String dbUser = metaData.getUserName();
+
             health.put("database", dbValid ? "UP" : "DOWN");
+            health.put("databaseProduct", dbProduct);
+            health.put("databaseVersion", dbVersion);
+            health.put("databaseUrl", dbUrl);
+            health.put("databaseUser", dbUser);
+
+            // log.info("Database connectivity check: {}", dbValid ? "UP (valid)" : "DOWN (invalid)");
+            log.info("🗄️ Database Check: status={}, product='{}', version='{}', url='{}', user='{}'", 
+                    dbValid ? "UP (valid)" : "DOWN (invalid)", dbProduct, dbVersion, dbUrl, dbUser);
         } catch (Exception e) {
             log.warn("Database health check failed: {}", e.getMessage());
             health.put("database", "DOWN");
@@ -54,6 +69,7 @@ public class HealthController {
         memory.put("freeMB", freeMemory);
         health.put("memory", memory);
 
+        log.info("Health check complete: status=UP, uptime={}s, memoryUsed={}MB/{}MB", uptimeMs / 1000, usedMemory, totalMemory);
         return ResponseEntity.ok(health);
     }
 }

@@ -1,7 +1,7 @@
 {
-  "name": "Duffle - Clip & Save Posts",
-  "short_name": "Duffle",
-  "description": "Save and organize your favorite Twitter, YouTube, and Reddit posts offline.",
+  "name": "rel8",
+  "short_name": "rel8",
+  "description": "Save and organize your favorite social posts from Reddit, Twitter, Facebook, Instagram and YouTube offline.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

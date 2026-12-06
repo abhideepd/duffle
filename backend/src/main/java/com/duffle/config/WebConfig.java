@@ -22,4 +22,11 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addResourceHandler("/**")
                 .addResourceLocations(frontendPath, "classpath:/static/", "classpath:/public/");
     }
+
+    @Override
+    public void addViewControllers(org.springframework.web.servlet.config.annotation.ViewControllerRegistry registry) {
+        registry.addViewController("/install").setViewName("forward:/install.html");
+        registry.addViewController("/profile").setViewName("forward:/profile.html");
+    }
 }
+
