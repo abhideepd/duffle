@@ -37,18 +37,21 @@ test {
     enabled = false
 }
 
-// Automatically package Chrome Extension into frontend downloads directory
-task zipExtension(type: Zip) {
-    from file('../extension')
-    archiveFileName = 'rel8-extension.zip'
-    destinationDirectory = file('../frontend/downloads')
-}
-
-// Automatically copy PWA frontend files into Spring Boot static resources during build
+// Automatically copy built Angular PWA frontend files into Spring Boot static resources during build
 task copyFrontend(type: Copy) {
-    dependsOn zipExtension
-    from file('../frontend')
+    onlyIf { file('../frontend/dist/rel8-frontend/browser').exists() }
+    from(file('../frontend/dist/rel8-frontend/browser')) {
+        exclude 'downloads/rel8-extension.zip'
+    }
     into file('build/resources/main/static')
 }
 
-processResources.dependsOn copyFrontend
+// Automatically package Chrome Extension into static downloads directory
+task zipExtension(type: Zip) {
+    mustRunAfter copyFrontend
+    from file('../extension')
+    archiveFileName = 'rel8-extension.zip'
+    destinationDirectory = file('build/resources/main/static/downloads')
+}
+
+processResources.dependsOn copyFrontend, zipExtension

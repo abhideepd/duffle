@@ -1,0 +1,121 @@
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
+import { PostService } from '../../../core/services/post.service';
+import { PwaService } from '../../../core/services/pwa.service';
+import { ThemeService } from '../../../core/services/theme.service';
+import { BrandLogoComponent } from '../brand-logo/brand-logo.component';
+
+@Component({
+  selector: 'app-header',
+  standalone: true,
+  imports: [RouterLink, BrandLogoComponent],
+  template: `
+    <header class="app-header">
+      <div class="header-container">
+        <div class="brand">
+          @if (mode === 'home') {
+            <app-brand-logo />
+            <span class="brand-title">rel8</span>
+          } @else {
+            <a routerLink="/" class="brand-link">
+              <app-brand-logo />
+              <span class="brand-title">rel8</span>
+            </a>
+          }
+        </div>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            id="themeToggleBtn"
+            class="theme-toggle-btn"
+            [attr.aria-label]="theme.isLightMode() ? 'Switch to dark mode' : 'Switch to light mode'"
+            [title]="theme.isLightMode() ? 'Switch to dark mode' : 'Switch to light mode'"
+            (click)="theme.toggleLightDark()">
+            @if (theme.isLightMode()) {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            } @else {
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+              </svg>
+            }
+          </button>
+
+          @if (mode === 'home') {
+            @if (!pwa.isPwaMode()) {
+              <a routerLink="/install" id="installPwaBtn" class="btn btn-secondary install-header-btn" title="Install rel8" aria-label="Install rel8">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Install</span>
+              </a>
+            }
+
+            @if (postService.isOffline()) {
+              <div id="offlineBadge" class="offline-badge">
+                <span class="status-dot"></span> Offline Mode (Cached 50 Posts)
+              </div>
+            }
+          } @else if (mode === 'profile') {
+            <a routerLink="/" class="back-to-app-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+              <span>Back to My Clips</span>
+            </a>
+          } @else if (mode === 'install') {
+            <a routerLink="/" class="btn btn-secondary header-back-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+              <span>Back to App</span>
+            </a>
+          }
+
+          @if (mode !== 'install' && auth.isAuthenticated()) {
+            <div id="userPill" class="user-pill" [title]="auth.userEmail() ? 'Logged in as ' + auth.userEmail() : 'Account profile'">
+              <div class="user-avatar" id="userAvatar">{{ auth.userInitial() }}</div>
+              <div class="user-meta">
+                <span id="userNameLabel" class="user-username">&#64;{{ auth.username() }}</span>
+                @if (mode === 'home' && !pwa.isPwaMode() && auth.userEmail()) {
+                  <span id="userEmailLabel" class="user-email-sub">{{ auth.userEmail() }}</span>
+                }
+              </div>
+              @if (mode === 'home') {
+                <button id="logoutBtn" class="icon-btn" title="Logout" type="button" (click)="logout.emit()">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                  </svg>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+  `
+})
+export class HeaderComponent {
+  @Input() mode: 'home' | 'profile' | 'install' = 'home';
+  @Output() readonly logout = new EventEmitter<void>();
+
+  readonly auth = inject(AuthService);
+  readonly postService = inject(PostService);
+  readonly pwa = inject(PwaService);
+  readonly theme = inject(ThemeService);
+}

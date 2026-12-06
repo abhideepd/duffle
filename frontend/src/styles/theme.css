@@ -1,0 +1,233 @@
+/* ==========================================================================
+   rel8 Central Theme Configuration
+   --------------------------------------------------------------------------
+   Pure Black (dark mode) & Pure White (light mode) backgrounds.
+   To customize: edit the tokens in :root (dark) or :root[data-theme='light'].
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+:root,
+:root[data-theme='dark'],
+:root[data-theme='midnight'] {
+  --theme-meta-color: #000000;
+
+  /* 1. Brand & Accent Palette */
+  --accent-primary: #6366f1;
+  --accent-primary-hover: #4f46e5;
+  --accent-secondary: #a855f7;
+  --accent-highlight: #f472b6;
+  --accent-info: #3b82f6;
+  --accent-info-hover: #1d4ed8;
+  --accent-soft: #a5b4fc;
+  --accent-soft-text: #e0e7ff;
+  --accent-soft-muted: #c7d2fe;
+  --accent-tint-text: #eef2ff;
+  --accent-sky-text: #93c5fd;
+
+  /* Derived Accent Tokens */
+  --accent-gradient: linear-gradient(135deg, var(--accent-primary), var(--accent-primary-hover));
+  --accent-hero-gradient: linear-gradient(135deg, var(--accent-secondary), var(--accent-primary));
+  --accent-brand-gradient: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 50%, var(--accent-highlight) 100%);
+  --accent-glow: color-mix(in oklab, var(--accent-primary) 25%, transparent);
+  --accent-surface-xs: color-mix(in oklab, var(--accent-primary) 10%, transparent);
+  --accent-surface-sm: color-mix(in oklab, var(--accent-primary) 14%, transparent);
+  --accent-surface-md: color-mix(in oklab, var(--accent-primary) 20%, transparent);
+  --accent-surface-lg: color-mix(in oklab, var(--accent-primary) 28%, transparent);
+  --accent-border: color-mix(in oklab, var(--accent-primary) 38%, transparent);
+  --accent-border-strong: color-mix(in oklab, var(--accent-primary) 58%, transparent);
+  --accent-highlight-surface: color-mix(in oklab, var(--accent-highlight) 22%, transparent);
+  --accent-highlight-border: color-mix(in oklab, var(--accent-highlight) 40%, transparent);
+
+  /* 2. Background & Surface Tokens (Pure Black) */
+  --bg-primary: #000000;
+  --bg-secondary: #0a0a0a;
+  --bg-elevated: #141414;
+  --bg-header: rgba(0, 0, 0, 0.88);
+  --bg-card: #0d0d0d;
+  --bg-card-solid: #111111;
+  --bg-card-muted: #090909;
+  --bg-card-hover: #171717;
+  --bg-overlay: rgba(0, 0, 0, 0.88);
+  --bg-input: rgba(255, 255, 255, 0.05);
+  --bg-input-deep: rgba(255, 255, 255, 0.04);
+  --bg-bar-subtle: rgba(255, 255, 255, 0.02);
+  --bg-media: #000000;
+  --bg-subtle: rgba(255, 255, 255, 0.05);
+  --bg-subtle-hover: rgba(255, 255, 255, 0.1);
+  --bg-subtle-strong: rgba(255, 255, 255, 0.16);
+
+  /* Clean Neutral Page & Banner Backgrounds (No blue tint) */
+  --bg-mesh: none;
+  --bg-feed-hero: #0d0d0d;
+  --bg-cover-banner: linear-gradient(135deg, #0a0a0a 0%, #171717 100%);
+  --bg-cover-glow: none;
+
+  /* 3. Text Tokens */
+  --text-primary: #ffffff;
+  --text-bright: #ffffff;
+  --text-heading: #fafafa;
+  --text-body: #e5e5e5;
+  --text-soft: #d4d4d4;
+  --text-secondary: #a3a3a3;
+  --text-muted: #737373;
+  --text-subtle: #8c8c8c;
+  --text-on-accent: #ffffff;
+  --text-heading-gradient: linear-gradient(135deg, #ffffff 0%, #d4d4d4 100%);
+
+  /* 4. Border, Shadow & Blur Tokens */
+  --border-color: rgba(255, 255, 255, 0.11);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --border-glow: color-mix(in oklab, var(--accent-primary) 40%, transparent);
+  --avatar-ring-color: #000000;
+  --shadow-main: 0 20px 25px -5px rgba(0, 0, 0, 0.7), 0 8px 10px -6px rgba(0, 0, 0, 0.6);
+  --shadow-card-hover: 0 12px 30px rgba(0, 0, 0, 0.8);
+  --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.9);
+  --backdrop-blur: blur(16px);
+
+  /* 5. Semantic Status Tokens */
+  --status-success: #10b981;
+  --status-success-dark: #059669;
+  --status-success-text: #6ee7b7;
+  --status-success-soft: #34d399;
+  --status-success-bg: color-mix(in oklab, var(--status-success) 15%, transparent);
+  --status-success-border: color-mix(in oklab, var(--status-success) 38%, transparent);
+
+  --status-warning: #f59e0b;
+  --status-warning-dark: #d97706;
+  --status-warning-text: #fbbf24;
+  --status-warning-orange: #fb923c;
+  --status-warning-bg: color-mix(in oklab, var(--status-warning) 15%, transparent);
+  --status-warning-border: color-mix(in oklab, var(--status-warning) 35%, transparent);
+
+  --status-danger: #ef4444;
+  --status-danger-text: #fca5a5;
+  --status-danger-bg: color-mix(in oklab, var(--status-danger) 15%, transparent);
+  --status-danger-border: color-mix(in oklab, var(--status-danger) 35%, transparent);
+
+  --status-info-gradient: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  --status-success-gradient: linear-gradient(135deg, var(--status-success), var(--status-success-dark));
+  --status-warning-gradient: linear-gradient(135deg, var(--status-warning), var(--status-warning-dark));
+  --status-native-android-gradient: linear-gradient(135deg, #0284c7, #0369a1);
+  --status-native-ios-gradient: linear-gradient(135deg, #525252, #262626);
+
+  /* 6. Platform Brand Tokens */
+  --platform-youtube: #ff0000;
+  --platform-reddit: #ff4500;
+  --platform-twitter: #1d9bf0;
+  --platform-facebook: #1877f2;
+  --platform-instagram: #e1306c;
+  --platform-amazon: #ff9900;
+  --platform-flipkart: #2874f0;
+  --platform-other: #a855f7;
+
+  /* 7. Typography, Radii & Motion */
+  --font-sans: 'Plus Jakarta Sans', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Legacy alias kept for compatibility */
+  --primary: var(--accent-primary);
+}
+
+/* Light Mode (Pure White Background) */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --theme-meta-color: #ffffff;
+  --accent-primary: #4f46e5;
+  --accent-primary-hover: #4338ca;
+  --accent-secondary: #7c3aed;
+  --accent-highlight: #db2777;
+  --accent-soft: #4f46e5;
+  --accent-soft-text: #3730a3;
+  --accent-soft-muted: #4338ca;
+  --accent-tint-text: #312e81;
+  --accent-sky-text: #1d4ed8;
+
+  --bg-primary: #ffffff;
+  --bg-secondary: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-header: rgba(255, 255, 255, 0.92);
+  --bg-card: #ffffff;
+  --bg-card-solid: #ffffff;
+  --bg-card-muted: #fafafa;
+  --bg-card-hover: #f5f5f5;
+  --bg-overlay: rgba(0, 0, 0, 0.55);
+  --bg-input: #f5f5f5;
+  --bg-input-deep: #f0f0f0;
+  --bg-bar-subtle: #fafafa;
+  --bg-media: #111111;
+  --bg-subtle: rgba(0, 0, 0, 0.04);
+  --bg-subtle-hover: rgba(0, 0, 0, 0.08);
+  --bg-subtle-strong: rgba(0, 0, 0, 0.14);
+  --bg-mesh: none;
+  --bg-feed-hero: #ffffff;
+  --bg-cover-banner: linear-gradient(135deg, #f5f5f5 0%, #e5e5e5 100%);
+  --bg-cover-glow: none;
+
+  --text-primary: #000000;
+  --text-bright: #000000;
+  --text-heading: #111111;
+  --text-body: #1f1f1f;
+  --text-soft: #3f3f46;
+  --text-secondary: #525252;
+  --text-muted: #737373;
+  --text-subtle: #6b7280;
+  --text-heading-gradient: linear-gradient(135deg, #000000 0%, #404040 100%);
+
+  --border-color: rgba(0, 0, 0, 0.11);
+  --border-subtle: rgba(0, 0, 0, 0.07);
+  --border-strong: rgba(0, 0, 0, 0.22);
+  --avatar-ring-color: #ffffff;
+  --shadow-main: 0 12px 28px -8px rgba(0, 0, 0, 0.1), 0 4px 10px -4px rgba(0, 0, 0, 0.05);
+  --shadow-card-hover: 0 16px 32px -8px rgba(0, 0, 0, 0.14);
+  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.22);
+
+  --status-success-text: #047857;
+  --status-success-soft: #059669;
+  --status-warning-text: #b45309;
+  --status-warning-orange: #c2410c;
+  --status-danger-text: #b91c1c;
+}
+
+/* Optional Accent Presets (keep pure black background) */
+:root[data-theme='emerald'] {
+  --accent-primary: #10b981;
+  --accent-primary-hover: #059669;
+  --accent-secondary: #14b8a6;
+  --accent-highlight: #38bdf8;
+  --accent-soft: #34d399;
+  --accent-soft-text: #a7f3d0;
+  --accent-soft-muted: #6ee7b7;
+  --accent-tint-text: #d1fae5;
+}
+
+:root[data-theme='sunset'] {
+  --accent-primary: #f43f5e;
+  --accent-primary-hover: #e11d48;
+  --accent-secondary: #fb923c;
+  --accent-highlight: #facc15;
+  --accent-soft: #fb7185;
+  --accent-soft-text: #fecdd3;
+  --accent-soft-muted: #fda4af;
+  --accent-tint-text: #ffe4e6;
+}

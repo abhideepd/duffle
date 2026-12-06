@@ -11,13 +11,13 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // Serve static frontend files from ../frontend/ directory relative to backend execution directory
-        File frontendDir = new File("../frontend");
-        if (!frontendDir.exists()) {
-            frontendDir = new File("frontend");
+        // Serve built Angular static files from ../frontend/dist/rel8-frontend/browser when running locally
+        File angularDistDir = new File("../frontend/dist/rel8-frontend/browser");
+        if (!angularDistDir.exists()) {
+            angularDistDir = new File("frontend/dist/rel8-frontend/browser");
         }
 
-        String frontendPath = "file:" + frontendDir.getAbsolutePath() + "/";
+        String frontendPath = "file:" + angularDistDir.getAbsolutePath() + "/";
 
         registry.addResourceHandler("/**")
                 .addResourceLocations(frontendPath, "classpath:/static/", "classpath:/public/");
@@ -25,8 +25,11 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addViewControllers(org.springframework.web.servlet.config.annotation.ViewControllerRegistry registry) {
-        registry.addViewController("/install").setViewName("forward:/install.html");
-        registry.addViewController("/profile").setViewName("forward:/profile.html");
+        registry.addViewController("/install").setViewName("forward:/index.html");
+        registry.addViewController("/install.html").setViewName("forward:/index.html");
+        registry.addViewController("/profile").setViewName("forward:/index.html");
+        registry.addViewController("/profile.html").setViewName("forward:/index.html");
+        registry.addViewController("/profile/{username:[^\\.]+}").setViewName("forward:/index.html");
     }
 }
 

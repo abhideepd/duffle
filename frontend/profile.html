@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -11,14 +12,20 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0b0f19">
 
+
+
+
   <!-- Modern Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
 
   <!-- CSS Styles -->
   <link rel="stylesheet" href="css/styles.css">
 </head>
+
 <body>
 
   <!-- Top Navigation / Header -->
@@ -28,8 +35,10 @@
         <a href="index.html" style="text-decoration:none; display:flex; align-items:center; gap:12px; color:inherit;">
           <div class="brand-icon">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <text x="12" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Outfit', 'Inter', sans-serif" font-size="15" font-weight="900" fill="currentColor" text-anchor="middle" letter-spacing="-0.5px">r8</text>
-              <circle cx="21" cy="7" r="1.75" fill="#f472b6"/>
+              <text x="12" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Outfit', 'Inter', sans-serif"
+                font-size="15" font-weight="900" fill="currentColor" text-anchor="middle"
+                letter-spacing="-0.5px">r8</text>
+              <circle cx="21" cy="7" r="1.75" fill="#f472b6" />
             </svg>
           </div>
           <span class="brand-title">rel8</span>
@@ -75,13 +84,15 @@
               <div class="profile-page-avatar" id="profilePageAvatar">U</div>
               <span class="profile-online-badge" title="Public Profile"></span>
             </div>
-            
+
             <div class="profile-identity-info">
               <div class="profile-title-row">
                 <h1 id="profilePageUsername" class="profile-username-heading">@username</h1>
                 <span class="profile-badge-pill">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    <polygon
+                      points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                    </polygon>
                   </svg>
                   <span>Curator</span>
                 </span>
@@ -104,7 +115,9 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="10"></circle>
                     <line x1="2" y1="12" x2="22" y2="12"></line>
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    <path
+                      d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
+                    </path>
                   </svg>
                   <span>Public Feed</span>
                 </span>
@@ -130,7 +143,9 @@
             </svg>
           </div>
           <div class="readonly-text">
-            <span>You are viewing <strong id="profileNoticeName">@username</strong>'s feeds in read-only mode. You cannot save links into their account. To save any link to your own account, click <strong>+ Save to My Clips</strong>.</span>
+            <span>You are viewing <strong id="profileNoticeName">@username</strong>'s feeds in read-only mode. You
+              cannot save links into their account. To save any link to your own account, click <strong>+ Save to My
+                Clips</strong>.</span>
           </div>
         </div>
 
@@ -231,7 +246,8 @@
       <div class="saved-users-link-preview" id="savedUsersLinkPreview">
         <span class="platform-tag" id="savedUsersPlatformTag">LINK</span>
         <span class="saved-users-link-title" id="savedUsersLinkTitle">Link Title</span>
-        <a id="savedUsersExternalLink" href="#" target="_blank" rel="noopener" class="saved-users-link-icon" title="Open original link">
+        <a id="savedUsersExternalLink" href="#" target="_blank" rel="noopener" class="saved-users-link-icon"
+          title="Open original link">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
             <polyline points="15 3 21 3 21 9"></polyline>
@@ -253,4 +269,5 @@
   <!-- Profile Page Logic -->
   <script src="js/profile.js"></script>
 </body>
+
 </html>

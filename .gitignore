@@ -18,8 +18,14 @@ logs/
 *.ear
 *.zip
 !frontend/downloads/*.zip
+!frontend/public/downloads/*.zip
 *.tar.gz
 *.rar
+
+# Angular & Node
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
 
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*

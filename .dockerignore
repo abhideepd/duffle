@@ -24,5 +24,10 @@ application-local.yml
 **/application-local.properties
 **/application-local.yml
 temp-cert/
-extension/
 deployment/
+
+# Angular / Node build artifacts (rebuilt in Docker Stage 1)
+frontend/node_modules/
+frontend/package-lock.json
+frontend/dist/
+frontend/.angular/

@@ -32,7 +32,16 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/index.html", "/install", "/install.html", "/profile", "/profile.html", "/downloads/**", "/css/**", "/js/**", "/icons/**", "/manifest.webmanifest", "/favicon.*", "/favicon.ico", "/favicon.png", "/favicon.svg", "/api/auth/**", "/api/health", "/health", "/api/posts/feed", "/api/posts/user/**", "/api/posts/parse", "/api/posts/savers", "/h2-console/**", "/error").permitAll()
+                .requestMatchers(
+                        "/", "/index.html",
+                        "/install", "/install.html",
+                        "/profile", "/profile.html", "/profile/*",
+                        "/*.js", "/*.css", "/*.map", "/*.ico", "/*.png", "/*.svg", "/*.webmanifest", "/*.json", "/*.woff2", "/*.woff", "/*.ttf",
+                        "/assets/**", "/downloads/**", "/icons/**", "/media/**",
+                        "/api/auth/**", "/api/health", "/health",
+                        "/api/posts/feed", "/api/posts/user/**", "/api/posts/parse", "/api/posts/savers",
+                        "/h2-console/**", "/error"
+                ).permitAll()
                 .anyRequest().authenticated()
             )
             .headers(headers -> headers.frameOptions(frame -> frame.disable())) // allow h2 console iframe
