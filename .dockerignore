@@ -23,7 +23,6 @@ application-local.properties
 application-local.yml
 **/application-local.properties
 **/application-local.yml
-temp-cert/
 deployment/
 
 # Angular / Node build artifacts (rebuilt in Docker Stage 1)
