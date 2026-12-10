@@ -3807,3 +3807,23 @@ dialog.tag-dialog::backdrop {
     min-height: 40px;
   }
 }
+
+
+/* Tag No-Spaces Validation Styles */
+.clip-tag-inline-create-wrap,
+.tag-dialog-create-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tag-validation-error {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--status-danger-text);
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--status-danger) !important;
+  box-shadow: 0 0 0 2px var(--status-danger-bg);
+}

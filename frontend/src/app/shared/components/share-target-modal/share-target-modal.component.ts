@@ -110,18 +110,26 @@ type ShareState = 'hidden' | 'ready' | 'saving' | 'success' | 'error';
                     autocorrect="off"
                     autocapitalize="none"
                     spellcheck="false"
+                    [attr.aria-invalid]="hasNewTagSpaces() ? 'true' : null"
+                    [attr.aria-describedby]="hasNewTagSpaces() ? 'shareTagSpaceErr' : null"
                     [ngModel]="newTagName()"
                     (ngModelChange)="newTagName.set($event)"
+                    (keydown)="onNewTagKeydown($event)"
                     (keydown.enter)="onNewTagEnter($event)"
                     placeholder="+ New tag..." />
                   <button
                     type="button"
                     class="btn-secondary share-tag-add-btn"
-                    [disabled]="creatingTag() || !newTagName().trim()"
+                    [disabled]="creatingTag() || !newTagName().trim() || hasNewTagSpaces()"
                     (click)="createTag()">
                     {{ creatingTag() ? '...' : 'Add' }}
                   </button>
                 </div>
+                @if (hasNewTagSpaces()) {
+                  <span id="shareTagSpaceErr" class="tag-validation-error" role="status">
+                    Spaces are not allowed in tags.
+                  </span>
+                }
               </fieldset>
 
               <div class="share-ready-actions">
@@ -226,6 +234,10 @@ export class ShareTargetModalComponent implements OnInit {
   readonly savedTags = signal<string[]>([]);
   readonly errorTitle = signal<string>('Could Not Save');
   readonly errorMsg = signal<string>('Failed to save link.');
+
+  readonly hasNewTagSpaces = computed(() =>
+    this.tagService.hasWhitespace(this.newTagName())
+  );
 
   readonly availableTagNames = computed(() => {
     const names = new Set<string>([DEFAULT_TAG_NAME, PRIVATE_TAG_NAME]);
@@ -339,6 +351,13 @@ export class ShareTargetModalComponent implements OnInit {
     );
   }
 
+  onNewTagKeydown(event: Event): void {
+    const kbEvent = event as KeyboardEvent;
+    if (kbEvent.key === ' ') {
+      kbEvent.preventDefault();
+    }
+  }
+
   onNewTagEnter(event: Event): void {
     const kbEvent = event as KeyboardEvent;
     if (kbEvent.isComposing) return;
@@ -347,8 +366,12 @@ export class ShareTargetModalComponent implements OnInit {
   }
 
   async createTag(): Promise<void> {
-    const raw = this.newTagName().trim();
-    if (!raw || this.creatingTag()) return;
+    const raw = this.newTagName();
+    if (!raw.trim() || this.creatingTag()) return;
+    if (this.tagService.hasWhitespace(raw)) {
+      this.toast.show('Tags cannot contain spaces', 'error');
+      return;
+    }
 
     this.creatingTag.set(true);
     const res = await this.tagService.createTag(raw);

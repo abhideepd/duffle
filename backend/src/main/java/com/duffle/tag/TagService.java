@@ -132,8 +132,14 @@ public class TagService {
         List<String> normalizedNames = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         for (String raw : requestedNames) {
+            if (raw == null) {
+                continue;
+            }
             String normalized = Tag.normalizeName(raw);
             if (!normalized.isEmpty()) {
+                if (Tag.containsWhitespace(normalized)) {
+                    throw new IllegalArgumentException("Tags cannot contain spaces");
+                }
                 if (normalized.length() > Tag.MAX_NAME_LENGTH) {
                     throw new IllegalArgumentException(
                             "Tag name '" + normalized + "' must be " + Tag.MAX_NAME_LENGTH + " characters or fewer"
@@ -212,9 +218,15 @@ public class TagService {
     }
 
     private String validateAndNormalizeName(String rawName) {
+        if (rawName != null && Tag.containsWhitespace(rawName.trim())) {
+            throw new IllegalArgumentException("Tags cannot contain spaces");
+        }
         String normalized = Tag.normalizeName(rawName);
         if (normalized.isEmpty()) {
             throw new IllegalArgumentException("Tag name cannot be empty");
+        }
+        if (Tag.containsWhitespace(normalized)) {
+            throw new IllegalArgumentException("Tags cannot contain spaces");
         }
         if (normalized.length() > Tag.MAX_NAME_LENGTH) {
             throw new IllegalArgumentException("Tag name must be " + Tag.MAX_NAME_LENGTH + " characters or fewer");

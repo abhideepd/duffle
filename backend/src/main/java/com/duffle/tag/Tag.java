@@ -32,7 +32,7 @@ public class Tag {
 
     public Tag(Long userId, String name) {
         this.userId = userId;
-        this.name = normalizeName(name);
+        setName(name);
         this.createdAt = LocalDateTime.now();
     }
 
@@ -42,8 +42,12 @@ public class Tag {
         }
         return raw.trim()
                 .replaceAll("^#+", "")
-                .replaceAll("\\s+", " ")
+                .trim()
                 .toLowerCase();
+    }
+
+    public static boolean containsWhitespace(String value) {
+        return value != null && value.chars().anyMatch(Character::isWhitespace);
     }
 
     public Long getId() {
@@ -63,7 +67,11 @@ public class Tag {
     }
 
     public void setName(String name) {
-        this.name = normalizeName(name);
+        String normalized = normalizeName(name);
+        if (containsWhitespace(normalized)) {
+            throw new IllegalArgumentException("Tags cannot contain spaces");
+        }
+        this.name = normalized;
     }
 
     public LocalDateTime getCreatedAt() {

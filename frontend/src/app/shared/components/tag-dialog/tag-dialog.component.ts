@@ -56,28 +56,38 @@ export type TagDialogMode = 'closed' | 'edit-post' | 'manage';
       </div>
 
       <!-- Create a new tag -->
-      <div class="tag-dialog-create-row">
-        <label for="dialogNewTagInput" class="visually-hidden">Create new tag</label>
-        <input
-          #newTagInputEl
-          id="dialogNewTagInput"
-          type="text"
-          name="dialogNewTagInput"
-          maxlength="40"
-          autocorrect="off"
-          autocapitalize="none"
-          spellcheck="false"
-          [ngModel]="newTagName()"
-          (ngModelChange)="newTagName.set($event)"
-          (keydown.enter)="onCreateKeydown($event)"
-          placeholder="New tag name (e.g. tech, recipes)..." />
-        <button
-          type="button"
-          class="btn btn-secondary tag-create-btn"
-          [disabled]="creating() || !newTagName().trim()"
-          (click)="createTag()">
-          {{ creating() ? 'Adding...' : '+ Add Tag' }}
-        </button>
+      <div class="tag-dialog-create-wrap">
+        <div class="tag-dialog-create-row">
+          <label for="dialogNewTagInput" class="visually-hidden">Create new tag</label>
+          <input
+            #newTagInputEl
+            id="dialogNewTagInput"
+            type="text"
+            name="dialogNewTagInput"
+            maxlength="40"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            [attr.aria-invalid]="hasNewTagSpaces() ? 'true' : null"
+            [attr.aria-describedby]="hasNewTagSpaces() ? 'dialogTagSpaceErr' : null"
+            [ngModel]="newTagName()"
+            (ngModelChange)="newTagName.set($event)"
+            (keydown)="onNewTagKeydown($event)"
+            (keydown.enter)="onCreateKeydown($event)"
+            placeholder="New tag name (e.g. tech, recipes)..." />
+          <button
+            type="button"
+            class="btn btn-secondary tag-create-btn"
+            [disabled]="creating() || !newTagName().trim() || hasNewTagSpaces()"
+            (click)="createTag()">
+            {{ creating() ? 'Adding...' : '+ Add Tag' }}
+          </button>
+        </div>
+        @if (hasNewTagSpaces()) {
+          <span id="dialogTagSpaceErr" class="tag-validation-error" role="status">
+            Spaces are not allowed in tags.
+          </span>
+        }
       </div>
 
       @if (mode === 'edit-post') {
@@ -186,6 +196,10 @@ export class TagDialogComponent implements AfterViewInit, OnChanges {
   private viewReady = false;
   private lightDismissBound = false;
 
+  readonly hasNewTagSpaces = computed(() =>
+    this.tagService.hasWhitespace(this.newTagName())
+  );
+
   readonly availableTagNames = computed(() => {
     const names = new Set<string>([DEFAULT_TAG_NAME, PRIVATE_TAG_NAME]);
     for (const t of this.tagService.tags()) {
@@ -289,6 +303,13 @@ export class TagDialogComponent implements AfterViewInit, OnChanges {
     );
   }
 
+  onNewTagKeydown(event: Event): void {
+    const kbEvent = event as KeyboardEvent;
+    if (kbEvent.key === ' ') {
+      kbEvent.preventDefault();
+    }
+  }
+
   onCreateKeydown(event: Event): void {
     const kbEvent = event as KeyboardEvent;
     if (kbEvent.isComposing) return;
@@ -297,8 +318,12 @@ export class TagDialogComponent implements AfterViewInit, OnChanges {
   }
 
   async createTag(): Promise<void> {
-    const raw = this.newTagName().trim();
-    if (!raw || this.creating()) return;
+    const raw = this.newTagName();
+    if (!raw.trim() || this.creating()) return;
+    if (this.tagService.hasWhitespace(raw)) {
+      this.toast.show('Tags cannot contain spaces', 'error');
+      return;
+    }
 
     this.creating.set(true);
     const res = await this.tagService.createTag(raw);

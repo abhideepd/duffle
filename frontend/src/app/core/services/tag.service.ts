@@ -27,8 +27,12 @@ export class TagService {
     return (raw || '')
       .trim()
       .replace(/^#+/, '')
-      .replace(/\s+/g, ' ')
+      .trim()
       .toLowerCase();
+  }
+
+  hasWhitespace(raw: string): boolean {
+    return /\s/.test(raw || '');
   }
 
   clearTags(): void {
@@ -86,6 +90,9 @@ export class TagService {
   }
 
   async createTag(rawName: string): Promise<CreateTagResult> {
+    if (this.hasWhitespace(rawName)) {
+      return { status: 'error', error: 'Tags cannot contain spaces' };
+    }
     const normalized = this.normalizeTagName(rawName);
     if (!normalized) {
       return { status: 'error', error: 'Tag name cannot be empty' };

@@ -101,6 +101,10 @@ function setupEventListeners() {
   }
   if (popNewTagInput) {
     popNewTagInput.addEventListener('keydown', (e) => {
+      if (e.key === ' ') {
+        e.preventDefault();
+        return;
+      }
       if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();
         handleCreateTag();
@@ -351,8 +355,17 @@ function renderTagChips() {
 
 async function handleCreateTag() {
   if (!popNewTagInput) return;
-  const raw = popNewTagInput.value.trim().replace(/^#+/, '').replace(/\s+/g, ' ').toLowerCase();
+  const inputVal = popNewTagInput.value;
+  if (/\s/.test(inputVal)) {
+    showStatus('Tags cannot contain spaces', 'error');
+    return;
+  }
+  const raw = inputVal.trim().replace(/^#+/, '').trim().toLowerCase();
   if (!raw) return;
+  if (/\s/.test(raw)) {
+    showStatus('Tags cannot contain spaces', 'error');
+    return;
+  }
 
   const { duffle_token: token } = await chrome.storage.local.get('duffle_token');
   if (!token) return;

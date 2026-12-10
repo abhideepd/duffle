@@ -188,28 +188,38 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                           }
                         </div>
 
-                        <div class="clip-tag-inline-create">
-                          <label for="quickNewTagInput" class="visually-hidden">Create new tag</label>
-                          <input
-                            id="quickNewTagInput"
-                            type="text"
-                            name="quickNewTagInput"
-                            maxlength="40"
-                            autocorrect="off"
-                            autocapitalize="none"
-                            spellcheck="false"
-                            [ngModel]="newTagInput()"
-                            (ngModelChange)="newTagInput.set($event)"
-                            (keydown.enter)="onInlineTagEnter($event)"
-                            placeholder="+ New tag..." />
-                          <button
-                            type="button"
-                            id="quickCreateTagBtn"
-                            class="btn-secondary clip-tag-add-btn"
-                            [disabled]="creatingTag() || !newTagInput().trim()"
-                            (click)="onCreateInlineTag()">
-                            {{ creatingTag() ? '...' : 'Add' }}
-                          </button>
+                        <div class="clip-tag-inline-create-wrap">
+                          <div class="clip-tag-inline-create">
+                            <label for="quickNewTagInput" class="visually-hidden">Create new tag</label>
+                            <input
+                              id="quickNewTagInput"
+                              type="text"
+                              name="quickNewTagInput"
+                              maxlength="40"
+                              autocorrect="off"
+                              autocapitalize="none"
+                              spellcheck="false"
+                              [attr.aria-invalid]="hasInlineTagSpaces() ? 'true' : null"
+                              [attr.aria-describedby]="hasInlineTagSpaces() ? 'quickTagSpaceErr' : null"
+                              [ngModel]="newTagInput()"
+                              (ngModelChange)="newTagInput.set($event)"
+                              (keydown)="onInlineTagKeydown($event)"
+                              (keydown.enter)="onInlineTagEnter($event)"
+                              placeholder="+ New tag..." />
+                            <button
+                              type="button"
+                              id="quickCreateTagBtn"
+                              class="btn-secondary clip-tag-add-btn"
+                              [disabled]="creatingTag() || !newTagInput().trim() || hasInlineTagSpaces()"
+                              (click)="onCreateInlineTag()">
+                              {{ creatingTag() ? '...' : 'Add' }}
+                            </button>
+                          </div>
+                          @if (hasInlineTagSpaces()) {
+                            <span id="quickTagSpaceErr" class="tag-validation-error" role="status">
+                              Spaces are not allowed in tags.
+                            </span>
+                          }
                         </div>
                       </div>
                     </fieldset>
@@ -379,6 +389,10 @@ export class HomeComponent implements OnInit, OnDestroy {
     if (!this.isMobile()) return 'none';
     return this.currentView() === 'discover' ? 'translateX(-50%)' : 'translateX(0%)';
   });
+
+  readonly hasInlineTagSpaces = computed(() =>
+    this.tagService.hasWhitespace(this.newTagInput())
+  );
 
   readonly saveTagOptions = computed(() => {
     const names = new Set<string>([DEFAULT_TAG_NAME, PRIVATE_TAG_NAME]);
@@ -699,6 +713,13 @@ export class HomeComponent implements OnInit, OnDestroy {
     );
   }
 
+  onInlineTagKeydown(event: Event): void {
+    const kbEvent = event as KeyboardEvent;
+    if (kbEvent.key === ' ') {
+      kbEvent.preventDefault();
+    }
+  }
+
   onInlineTagEnter(event: Event): void {
     const kbEvent = event as KeyboardEvent;
     if (kbEvent.isComposing) return;
@@ -707,8 +728,12 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   async onCreateInlineTag(): Promise<void> {
-    const raw = this.newTagInput().trim();
-    if (!raw || this.creatingTag()) return;
+    const raw = this.newTagInput();
+    if (!raw.trim() || this.creatingTag()) return;
+    if (this.tagService.hasWhitespace(raw)) {
+      this.toast.show('Tags cannot contain spaces', 'error');
+      return;
+    }
 
     this.creatingTag.set(true);
     const res = await this.tagService.createTag(raw);

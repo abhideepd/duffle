@@ -101,9 +101,13 @@ export class PostService {
 
   async savePost(url: string, tags?: string[]): Promise<SavePostResult> {
     const fallback = this.settings.defaultTag() || DEFAULT_TAG_NAME;
+    const rawTags = tags ?? [];
+    if (rawTags.some((t) => this.tagService.hasWhitespace(this.tagService.normalizeTagName(t)))) {
+      return { status: 'error', error: 'Tags cannot contain spaces' };
+    }
     const normalizedTags =
-      tags && tags.length > 0
-        ? tags.map((t) => this.tagService.normalizeTagName(t)).filter(Boolean)
+      rawTags.length > 0
+        ? rawTags.map((t) => this.tagService.normalizeTagName(t)).filter(Boolean)
         : [fallback];
     const payloadTags = normalizedTags.length > 0 ? normalizedTags : [fallback];
 
@@ -138,6 +142,9 @@ export class PostService {
     tags: string[]
   ): Promise<{ status: 'ok'; post: PostItem } | { status: 'error'; error: string }> {
     const fallback = this.settings.defaultTag() || DEFAULT_TAG_NAME;
+    if (tags.some((t) => this.tagService.hasWhitespace(this.tagService.normalizeTagName(t)))) {
+      return { status: 'error', error: 'Tags cannot contain spaces' };
+    }
     const normalizedTags = tags
       .map((t) => this.tagService.normalizeTagName(t))
       .filter(Boolean);

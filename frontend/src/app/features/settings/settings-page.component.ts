@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
@@ -172,17 +172,25 @@ import { PageLayoutComponent } from '../../shared/components/page-layout/page-la
                 autocorrect="off"
                 autocapitalize="none"
                 spellcheck="false"
+                [attr.aria-invalid]="hasNewTagSpaces() ? 'true' : null"
+                [attr.aria-describedby]="hasNewTagSpaces() ? 'settingsTagSpaceErr' : null"
                 [ngModel]="newTagName()"
                 (ngModelChange)="newTagName.set($event)"
+                (keydown)="onNewTagKeydown($event)"
                 placeholder="Create a new tag (e.g. reading, recipes, design)..." />
               <button
                 type="submit"
                 id="settingsCreateTagBtn"
                 class="btn btn-primary"
-                [disabled]="creatingTag() || !newTagName().trim()">
+                [disabled]="creatingTag() || !newTagName().trim() || hasNewTagSpaces()">
                 {{ creatingTag() ? 'Creating...' : '+ Create Tag' }}
               </button>
             </form>
+            @if (hasNewTagSpaces()) {
+              <span id="settingsTagSpaceErr" class="tag-validation-error" role="status">
+                Spaces are not allowed in tags.
+              </span>
+            }
 
             <ul class="tag-manage-list">
               @for (tag of tagService.tags(); track tag.id) {
@@ -246,6 +254,9 @@ export class SettingsPageComponent implements OnInit {
   readonly newTagName = signal<string>('');
   readonly creatingTag = signal<boolean>(false);
   readonly deletingTagId = signal<number | null>(null);
+  readonly hasNewTagSpaces = computed(() =>
+    this.tagService.hasWhitespace(this.newTagName())
+  );
 
   ngOnInit(): void {
     if (this.auth.isAuthenticated()) {
@@ -271,9 +282,20 @@ export class SettingsPageComponent implements OnInit {
     await this.settings.setDefaultTag(tag);
   }
 
+  onNewTagKeydown(event: Event): void {
+    const kbEvent = event as KeyboardEvent;
+    if (kbEvent.key === ' ') {
+      kbEvent.preventDefault();
+    }
+  }
+
   async onCreateTag(): Promise<void> {
-    const raw = this.newTagName().trim();
-    if (!raw || this.creatingTag()) return;
+    const raw = this.newTagName();
+    if (!raw.trim() || this.creatingTag()) return;
+    if (this.tagService.hasWhitespace(raw)) {
+      this.toast.show('Tags cannot contain spaces', 'error');
+      return;
+    }
 
     this.creatingTag.set(true);
     const res = await this.tagService.createTag(raw);
