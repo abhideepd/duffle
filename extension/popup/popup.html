@@ -1,18 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <title>rel8</title>
   <link rel="stylesheet" href="popup.css">
 </head>
+
 <body>
 
   <header class="popup-header">
     <div class="brand">
       <div class="brand-icon">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <text x="11" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Outfit', 'Inter', sans-serif" font-size="14" font-weight="900" fill="currentColor" text-anchor="middle" letter-spacing="-0.5px">R8</text>
-          <circle cx="21" cy="7" r="1.75" fill="#f472b6"/>
+          <text x="11" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Outfit', 'Inter', sans-serif"
+            font-size="14" font-weight="900" fill="currentColor" text-anchor="middle" letter-spacing="-0.5px">R8</text>
+          <circle cx="21" cy="7" r="1.75" fill="#f472b6" />
         </svg>
       </div>
       <span class="brand-name">rel8</span>
@@ -20,20 +23,13 @@
     <span id="userStatus" class="user-status">Not Logged In</span>
   </header>
 
-  <!-- Server Settings Input -->
-  <div class="server-config" style="padding: 6px 12px; background: rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; gap: 6px; align-items: center; font-size: 0.75rem;">
-    <span style="color: #94a3b8; white-space: nowrap;">Server:</span>
-    <input type="text" id="serverUrlInput" placeholder="http://localhost:8080" style="flex: 1; padding: 3px 6px; font-size: 0.75rem; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; color: #f8fafc;">
-    <button type="button" id="saveServerUrlBtn" style="padding: 3px 8px; font-size: 0.75rem; background: #6366f1; border: none; border-radius: 4px; color: white; cursor: pointer;">Save</button>
-  </div>
-
   <main class="popup-main">
 
     <!-- Auth View (If unauthenticated) -->
     <div id="authView" class="view">
       <h3>Log In to rel8</h3>
       <p class="desc">Enter your email to receive an OTP code.</p>
-      
+
       <form id="popEmailForm">
         <input type="email" id="popEmailInput" placeholder="name@example.com" required>
         <button type="submit" id="popSendOtpBtn" class="btn primary">Send OTP</button>
@@ -44,7 +40,8 @@
           <span id="popOtpTargetDesc">Enter OTP code</span>
           <button type="button" id="popChangeEmailBtn" class="text-link">Change email</button>
         </div>
-        <input type="text" id="popOtpInput" placeholder="6-Digit Code" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code">
+        <input type="text" id="popOtpInput" placeholder="6-Digit Code" maxlength="6" pattern="[0-9]{6}" required
+          autocomplete="one-time-code">
         <button type="submit" id="popVerifyOtpBtn" class="btn primary">Verify Code</button>
       </form>
     </div>
@@ -94,4 +91,5 @@
 
   <script src="popup.js"></script>
 </body>
+
 </html>

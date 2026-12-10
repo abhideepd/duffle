@@ -11,9 +11,7 @@
     "notifications"
   ],
   "host_permissions": [
-    "http://localhost:8080/*",
-    "http://*/*",
-    "https://*/*"
+    "https://rel8.fyi/*"
   ],
   "action": {
     "default_popup": "popup/popup.html",

@@ -1,17 +1,4 @@
-const DEFAULT_API_BASE = 'http://localhost:8080/api';
-
-async function getApiBase() {
-  const { duffle_server_url } = await chrome.storage.local.get('duffle_server_url');
-  let host = duffle_server_url && duffle_server_url.trim() ? duffle_server_url.trim() : 'http://localhost:8080';
-  if (!/^https?:\/\//i.test(host)) {
-    host = 'https://' + host;
-  }
-  host = host.replace(/\/+$/, '');
-  if (!host.endsWith('/api')) {
-    host += '/api';
-  }
-  return host;
-}
+const API_BASE = 'https://www.rel8.fyi/api';
 
 // Create Context Menu on installation
 chrome.runtime.onInstalled.addListener(() => {
@@ -62,46 +49,45 @@ async function savePostFromExtension(url, tags) {
     }
 
     const bodyPayload = Array.isArray(tags) && tags.length > 0 ? { url, tags } : { url };
-    const apiBase = await getApiBase();
-    console.info('[Duffle Extension] Sending POST to:', `${apiBase}/posts`);
-    const response = await fetch(`${apiBase}/posts`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify(bodyPayload)
-    });
+      console.info('[Duffle Extension] Sending POST to:', `${API_BASE}/posts`);
+      const response = await fetch(`${API_BASE}/posts`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(bodyPayload)
+      });
 
-    if (response.ok) {
-      const savedPost = await response.json();
-      console.info('[Duffle Extension] Post successfully saved:', savedPost.title);
-      flashBadge('SAVED', '#10b981');
-      showNotification('Saved to Duffle!', `Successfully saved: ${savedPost.title}`);
-      return { success: true, post: savedPost };
-    } else if (response.status === 401 || response.status === 403) {
-      console.warn('[Duffle Extension] Session expired or invalid token.');
-      await chrome.storage.local.remove(['duffle_token', 'duffle_email']);
-      flashBadge('LOGIN', '#f59e0b');
-      showNotification('Session Expired', 'Please open the extension and log in again.');
-      return { success: false, error: 'Session expired. Please log in again.' };
-    } else {
-      let errorMsg = 'Failed to save post to Duffle.';
-      try {
-        const err = await response.json();
-        errorMsg = err.error || err.message || errorMsg;
-      } catch (_) {}
-      console.warn('[Duffle Extension] Backend rejected post save:', errorMsg);
-      flashBadge('ERR', '#ef4444');
-      showNotification('Save Failed', errorMsg);
-      return { success: false, error: errorMsg };
-    }
-  } catch (err) {
-    console.error('[Duffle Extension] Network error during post save:', err);
+      if(response.ok) {
+        const savedPost = await response.json();
+    console.info('[Duffle Extension] Post successfully saved:', savedPost.title);
+    flashBadge('SAVED', '#10b981');
+    showNotification('Saved to Duffle!', `Successfully saved: ${savedPost.title}`);
+    return { success: true, post: savedPost };
+  } else if (response.status === 401 || response.status === 403) {
+    console.warn('[Duffle Extension] Session expired or invalid token.');
+    await chrome.storage.local.remove(['duffle_token', 'duffle_email']);
+    flashBadge('LOGIN', '#f59e0b');
+    showNotification('Session Expired', 'Please open the extension and log in again.');
+    return { success: false, error: 'Session expired. Please log in again.' };
+  } else {
+    let errorMsg = 'Failed to save post to Duffle.';
+    try {
+      const err = await response.json();
+      errorMsg = err.error || err.message || errorMsg;
+    } catch (_) { }
+    console.warn('[Duffle Extension] Backend rejected post save:', errorMsg);
     flashBadge('ERR', '#ef4444');
-    showNotification('Network Error', 'Cannot connect to Duffle backend service.');
-    return { success: false, error: err.message };
+    showNotification('Save Failed', errorMsg);
+    return { success: false, error: errorMsg };
   }
+} catch (err) {
+  console.error('[Duffle Extension] Network error during post save:', err);
+  flashBadge('ERR', '#ef4444');
+  showNotification('Network Error', 'Cannot connect to Duffle backend service.');
+  return { success: false, error: err.message };
+}
 }
 
 // Badge Flash Helper
