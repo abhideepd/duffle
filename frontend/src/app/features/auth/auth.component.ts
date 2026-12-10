@@ -1,7 +1,9 @@
-import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
+import { PwaService } from '../../core/services/pwa.service';
 import { ToastService } from '../../core/services/toast.service';
+import { formatDisplayUrl } from '../../core/utils/url.utils';
 
 @Component({
   selector: 'app-auth',
@@ -15,6 +17,13 @@ import { ToastService } from '../../core/services/toast.service';
           <h2>Welcome to rel8</h2>
           <p>Save and organize YouTube videos, Reddit posts, and Tweets with offline access.</p>
         </div>
+
+        @if (pendingShareDisplay(); as pendingUrl) {
+          <div class="auth-pending-share-banner" role="status">
+            <strong>Shared link ready to save</strong>
+            <span>Sign in below to tag &amp; save <code>{{ pendingUrl }}</code></span>
+          </div>
+        }
 
         @if (step() === 'email') {
           <form id="emailForm" class="auth-form" (ngSubmit)="onRequestOtp()">
@@ -79,7 +88,13 @@ export class AuthComponent {
   @Output() readonly authenticated = new EventEmitter<void>();
 
   private readonly auth = inject(AuthService);
+  private readonly pwa = inject(PwaService);
   private readonly toast = inject(ToastService);
+
+  readonly pendingShareDisplay = computed(() => {
+    const raw = this.pwa.peekPendingShareUrl();
+    return raw ? formatDisplayUrl(raw, 44) : '';
+  });
 
   email = '';
   otp = '';

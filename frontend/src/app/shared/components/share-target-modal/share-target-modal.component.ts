@@ -3,6 +3,7 @@ import {
   HostListener,
   OnInit,
   computed,
+  effect,
   inject,
   signal
 } from '@angular/core';
@@ -10,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { PostService } from '../../../core/services/post.service';
+import { PwaService } from '../../../core/services/pwa.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { TagService } from '../../../core/services/tag.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -176,7 +178,9 @@ type ShareState = 'hidden' | 'ready' | 'saving' | 'success' | 'error';
                   }
                 </div>
               }
-              <div class="share-hint">Returning to your app...</div>
+              @if (openedFromShareQuery()) {
+                <div class="share-hint">Returning to your app...</div>
+              }
               <button id="shareDoneBtn" type="button" class="btn btn-primary full-width share-done-btn" (click)="dismiss()">
                 Done
               </button>
@@ -189,12 +193,21 @@ type ShareState = 'hidden' | 'ready' | 'saving' | 'success' | 'error';
               <h4 id="shareErrorTitle" class="share-state-heading--error">{{ errorTitle() }}</h4>
               <div id="shareErrorMsg" class="share-error-desc">{{ errorMsg() }}</div>
               <div class="share-error-actions">
-                <button id="shareRetryBtn" type="button" class="btn btn-primary" (click)="processShareTarget()">
-                  Retry
-                </button>
-                <button id="shareDismissBtn" type="button" class="btn btn-secondary" (click)="dismiss()">
-                  Close
-                </button>
+                @if (needsLogin()) {
+                  <button id="shareSignInBtn" type="button" class="btn btn-primary" (click)="goToSignIn()">
+                    Sign In to Save
+                  </button>
+                  <button id="shareDismissBtn" type="button" class="btn btn-secondary" (click)="dismiss()">
+                    Cancel
+                  </button>
+                } @else {
+                  <button id="shareRetryBtn" type="button" class="btn btn-primary" (click)="processShareTarget()">
+                    Retry
+                  </button>
+                  <button id="shareDismissBtn" type="button" class="btn btn-secondary" (click)="dismiss()">
+                    Close
+                  </button>
+                }
               </div>
             </div>
           }
@@ -214,6 +227,7 @@ export class ShareTargetModalComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly postService = inject(PostService);
+  private readonly pwa = inject(PwaService);
   readonly settings = inject(SettingsService);
   private readonly tagService = inject(TagService);
   private readonly toast = inject(ToastService);
@@ -221,12 +235,14 @@ export class ShareTargetModalComponent implements OnInit {
   readonly defaultTagName = DEFAULT_TAG_NAME;
   readonly privateTagName = PRIVATE_TAG_NAME;
   readonly state = signal<ShareState>('hidden');
+  readonly needsLogin = signal<boolean>(false);
   readonly targetUrl = signal<string>('');
   readonly payloadUrl = signal<string>('');
   readonly preview = signal<ParsePreview | null>(null);
   readonly loadingPreview = signal<boolean>(false);
   readonly selectedTags = signal<string[]>([this.settings.defaultTag()]);
   private tagsTouched = false;
+  readonly openedFromShareQuery = signal<boolean>(false);
   readonly newTagName = signal<string>('');
   readonly creatingTag = signal<boolean>(false);
   readonly duplicatePostId = signal<number | null>(null);
@@ -254,6 +270,17 @@ export class ShareTargetModalComponent implements OnInit {
       return a.localeCompare(b);
     });
   });
+
+  constructor() {
+    effect(() => {
+      const pending = this.pwa.pendingShareUrl();
+      if (pending && this.auth.isAuthenticated()) {
+        this.pwa.pendingShareUrl.set(null);
+        this.openedFromShareQuery.set(false);
+        void this.openReadyForUrl(pending, pending);
+      }
+    });
+  }
 
   ngOnInit(): void {
     void this.processShareTarget();
@@ -289,18 +316,26 @@ export class ShareTargetModalComponent implements OnInit {
 
     if (!isValidUrl(validUrl)) return;
 
+    this.openedFromShareQuery.set(true);
+    const payload = rawText && rawText.includes('http') ? rawText : validUrl;
+    await this.openReadyForUrl(validUrl, payload);
+  }
+
+  private async openReadyForUrl(validUrl: string, payload: string): Promise<void> {
     this.targetUrl.set(validUrl);
-    this.payloadUrl.set(rawText && rawText.includes('http') ? rawText : validUrl);
+    this.payloadUrl.set(payload);
     this.preview.set(null);
     this.duplicatePostId.set(null);
+    this.needsLogin.set(false);
     this.tagsTouched = false;
     this.selectedTags.set([this.settings.defaultTag()]);
     this.newTagName.set('');
 
     if (!this.auth.isAuthenticated()) {
-      sessionStorage.setItem('duffle_pending_shared_url', validUrl);
-      this.errorTitle.set('Login Required');
-      this.errorMsg.set('Please log in to rel8 to save shared posts.');
+      this.pwa.savePendingShareUrl(validUrl);
+      this.needsLogin.set(true);
+      this.errorTitle.set('Sign in to save this link');
+      this.errorMsg.set('Sign in once with your email — your shared link will open right back up with tag options.');
       this.state.set('error');
       return;
     }
@@ -313,6 +348,11 @@ export class ShareTargetModalComponent implements OnInit {
       }
     });
     void this.loadSharePreview(validUrl);
+  }
+
+  goToSignIn(): void {
+    this.state.set('hidden');
+    this.clearQueryParams();
   }
 
   private async loadSharePreview(url: string): Promise<void> {
@@ -407,10 +447,7 @@ export class ShareTargetModalComponent implements OnInit {
     if (existingId !== null) {
       const updateRes = await this.postService.updatePostTags(existingId, tagsToSave);
       if (updateRes.status === 'ok') {
-        this.savedTitle.set(updateRes.post.title);
-        this.savedTags.set(updateRes.post.tags ?? tagsToSave);
-        this.state.set('success');
-        setTimeout(() => this.closeShareWindow(), 900);
+        this.finishSaveSuccess(updateRes.post.title, updateRes.post.tags ?? tagsToSave);
       } else {
         this.errorTitle.set('Update Failed');
         this.errorMsg.set(updateRes.error);
@@ -421,20 +458,14 @@ export class ShareTargetModalComponent implements OnInit {
 
     const result = await this.postService.savePost(this.payloadUrl(), tagsToSave);
     if (result.status === 'ok') {
-      this.savedTitle.set(result.post.title);
-      this.savedTags.set(result.post.tags ?? tagsToSave);
-      this.state.set('success');
-      setTimeout(() => this.closeShareWindow(), 900);
+      this.finishSaveSuccess(result.post.title, result.post.tags ?? tagsToSave);
     } else if (result.status === 'duplicate' && result.existingPostId) {
       const updateRes = await this.postService.updatePostTags(
         result.existingPostId,
         tagsToSave
       );
       if (updateRes.status === 'ok') {
-        this.savedTitle.set(updateRes.post.title);
-        this.savedTags.set(updateRes.post.tags ?? tagsToSave);
-        this.state.set('success');
-        setTimeout(() => this.closeShareWindow(), 900);
+        this.finishSaveSuccess(updateRes.post.title, updateRes.post.tags ?? tagsToSave);
       } else {
         this.errorTitle.set('Already Saved');
         this.errorMsg.set(result.error);
@@ -447,12 +478,27 @@ export class ShareTargetModalComponent implements OnInit {
     }
   }
 
+  private finishSaveSuccess(title: string, tags: string[]): void {
+    this.savedTitle.set(title);
+    this.savedTags.set(tags);
+    this.state.set('success');
+    if (this.openedFromShareQuery()) {
+      setTimeout(() => this.closeShareWindow(), 900);
+    } else {
+      setTimeout(() => this.dismiss(), 1100);
+    }
+  }
+
   dismiss(): void {
-    this.closeShareWindow();
-    setTimeout(() => {
+    if (this.openedFromShareQuery()) {
+      this.closeShareWindow();
+      setTimeout(() => {
+        this.state.set('hidden');
+        this.clearQueryParams();
+      }, 300);
+    } else {
       this.state.set('hidden');
-      this.clearQueryParams();
-    }, 300);
+    }
   }
 
   openFullLibrary(): void {
@@ -465,7 +511,7 @@ export class ShareTargetModalComponent implements OnInit {
   }
 
   private closeShareWindow(): void {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !this.openedFromShareQuery()) return;
     window.close();
     window.history.back();
     setTimeout(() => this.clearQueryParams(), 400);

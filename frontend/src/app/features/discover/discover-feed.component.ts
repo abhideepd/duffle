@@ -17,7 +17,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { PostService } from '../../core/services/post.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { ToastService } from '../../core/services/toast.service';
-import { formatRelativeTime } from '../../core/utils/url.utils';
+import { copyTextToClipboard, formatRelativeTime } from '../../core/utils/url.utils';
 import { PostItem } from '../../models/duffle.models';
 
 @Component({
@@ -314,13 +314,21 @@ export class DiscoverFeedComponent implements AfterViewInit, OnChanges, OnDestro
     }
   }
 
-  sharePost(post: PostItem): void {
+  async sharePost(post: PostItem): Promise<void> {
     if (typeof navigator !== 'undefined' && navigator.share) {
-      navigator.share({ title: post.title, url: post.url }).catch(() => {});
-    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(post.url).then(() => {
-        this.toast.show('Link copied to clipboard!', 'success');
-      });
+      try {
+        await navigator.share({ title: post.title, url: post.url });
+        return;
+      } catch {
+        // User cancelled native share or share failed — fall through only if share is not supported
+        return;
+      }
+    }
+    const ok = await copyTextToClipboard(post.url);
+    if (ok) {
+      this.toast.show('Link copied to clipboard!', 'success');
+    } else {
+      this.toast.show('Could not copy link automatically', 'error');
     }
   }
 

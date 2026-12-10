@@ -1,7 +1,7 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SafeHtmlPipe } from '../../../core/pipes/safe-html.pipe';
-import { formatShortDate } from '../../../core/utils/url.utils';
+import { copyTextToClipboard, formatShortDate } from '../../../core/utils/url.utils';
 import { DEFAULT_TAG_NAME, PRIVATE_TAG_NAME, PostItem } from '../../../models/duffle.models';
 
 @Component({
@@ -100,6 +100,24 @@ import { DEFAULT_TAG_NAME, PRIVATE_TAG_NAME, PostItem } from '../../../models/du
             @if (mode === 'owner') {
               <button
                 type="button"
+                class="action-btn copy-link-btn"
+                [class.copied]="copiedRecently()"
+                title="Copy link to clipboard"
+                aria-label="Copy link to clipboard"
+                (click)="onCopyLink()">
+                @if (copiedRecently()) {
+                  <span>✓ Copied</span>
+                } @else {
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <span>Copy</span>
+                }
+              </button>
+
+              <button
+                type="button"
                 class="action-btn delete delete-post-btn"
                 title="Delete"
                 aria-label="Delete post"
@@ -163,6 +181,18 @@ export class PostCardComponent {
   @Output() readonly openSavers = new EventEmitter<PostItem>();
   @Output() readonly editTags = new EventEmitter<PostItem>();
   @Output() readonly tagClick = new EventEmitter<string>();
+  @Output() readonly copyLink = new EventEmitter<PostItem>();
+
+  readonly copiedRecently = signal<boolean>(false);
+
+  async onCopyLink(): Promise<void> {
+    const ok = await copyTextToClipboard(this.post.url);
+    if (ok) {
+      this.copiedRecently.set(true);
+      setTimeout(() => this.copiedRecently.set(false), 1800);
+    }
+    this.copyLink.emit(this.post);
+  }
 
   get postTags(): string[] {
     return this.post.tags && this.post.tags.length > 0

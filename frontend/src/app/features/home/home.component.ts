@@ -12,6 +12,7 @@ import {
   signal
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { PostService } from '../../core/services/post.service';
@@ -19,7 +20,7 @@ import { PwaService } from '../../core/services/pwa.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { TagService } from '../../core/services/tag.service';
 import { ToastService } from '../../core/services/toast.service';
-import { extractUrlFromText, isValidUrl } from '../../core/utils/url.utils';
+import { extractUrlFromText, formatDisplayUrl, isValidUrl } from '../../core/utils/url.utils';
 import {
   DEFAULT_TAG_NAME,
   FilterValue,
@@ -42,6 +43,7 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
   standalone: true,
   imports: [
     FormsModule,
+    RouterLink,
     PageLayoutComponent,
     AuthComponent,
     FilterBarComponent,
@@ -121,16 +123,89 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
               <div #panelMyClips class="view-panel" [class.active]="currentView() === 'clips'" id="panelMyClips">
                 <div class="paste-hero glass-panel">
                   <div class="hero-header">
-                    <div class="hero-welcome-badge" id="heroWelcomeBadge">
-                      <span class="welcome-dot"></span>
-                      <span>Signed in as <strong id="welcomeUsername">&#64;{{ auth.username() }}</strong></span>
+                    <div class="hero-top-row">
+                      <div class="hero-welcome-badge" id="heroWelcomeBadge">
+                        <span class="welcome-dot"></span>
+                        <span>Signed in as <strong id="welcomeUsername">&#64;{{ auth.username() }}</strong></span>
+                      </div>
+
+                      <button
+                        type="button"
+                        id="howToSaveToggleBtn"
+                        class="how-to-toggle-btn"
+                        [class.active]="showHowToSave()"
+                        [attr.aria-expanded]="showHowToSave()"
+                        (click)="toggleHowToSave()">
+                        <span class="how-to-q" aria-hidden="true">?</span>
+                        <span>{{ showHowToSave() ? 'Hide guide' : 'How to save' }}</span>
+                      </button>
                     </div>
                     <h3>Clip a New Post</h3>
-                    <p>Paste a YouTube video, Twitter/X post, Flipkart product, or Reddit link below to store it instantly.</p>
+                    <p>Paste any link below, or share directly from YouTube, Instagram, Reddit, Flipkart, or X.</p>
                   </div>
 
+                  @if (showHowToSave()) {
+                    <div id="howToSaveGuide" class="how-to-guide">
+                      <div class="how-to-steps">
+                        <div class="how-to-step">
+                          <div class="how-to-step-num">1</div>
+                          <div class="how-to-step-body">
+                            <strong>Share from any app</strong>
+                            <span>Tap <em>Share</em> in YouTube, Instagram, or Reddit and pick <strong>rel8</strong>.</span>
+                            @if (!pwa.isPwaMode()) {
+                              <button type="button" class="how-to-inline-action" (click)="onQuickInstallOrGuide()">
+                                {{ pwa.canPromptInstall() ? 'Enable 1-tap Share →' : 'Set up Share menu →' }}
+                              </button>
+                            }
+                          </div>
+                        </div>
+
+                        <div class="how-to-step">
+                          <div class="how-to-step-num">2</div>
+                          <div class="how-to-step-body">
+                            <strong>Or copy &amp; paste a link</strong>
+                            <span>Copy a URL anywhere, switch back here, and tap <strong>Paste</strong> to preview it.</span>
+                          </div>
+                        </div>
+
+                        <div class="how-to-step">
+                          <div class="how-to-step-num">3</div>
+                          <div class="how-to-step-body">
+                            <strong>Tag &amp; save in 1 tap</strong>
+                            <span>Add tags (or <strong>🔒 #private</strong> to keep it hidden from Discover) and hit <strong>Save Post</strong>.</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="how-to-footer">
+                        <a routerLink="/install" class="text-link-btn">Open full iOS, Android &amp; Desktop setup →</a>
+                        <button type="button" class="text-link-btn" (click)="dismissHowToSave()">Got it, hide</button>
+                      </div>
+                    </div>
+                  }
+
+                  @if (detectedClipboardUrl(); as clipUrl) {
+                    <div id="clipboardDetectBanner" class="clipboard-detect-banner" role="status">
+                      <div class="clipboard-detect-info">
+                        <span class="clipboard-detect-badge">Copied link detected</span>
+                        <span class="clipboard-detect-url">{{ formatShortUrl(clipUrl) }}</span>
+                      </div>
+                      <div class="clipboard-detect-actions">
+                        <button type="button" class="btn-secondary clipboard-banner-btn" (click)="useDetectedClipboardUrl(clipUrl)">
+                          Preview &amp; Tag
+                        </button>
+                        <button type="button" class="btn btn-primary clipboard-banner-btn" [disabled]="savingPost()" (click)="quickSaveDetectedUrl(clipUrl)">
+                          1-Tap Save
+                        </button>
+                        <button type="button" class="clipboard-banner-close" aria-label="Dismiss detected link" (click)="dismissDetectedClipboardUrl(clipUrl)">
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  }
+
                   <form id="clipForm" class="clip-form" (ngSubmit)="onSaveFormSubmit()">
-                    <div class="url-input-container">
+                    <div class="url-input-container" [class.has-clear]="urlValue().trim().length > 0">
                       <div class="input-icon">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
@@ -138,21 +213,37 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                         </svg>
                       </div>
                       <input
+                        #urlInputEl
                         type="url"
                         id="urlInput"
                         name="urlInput"
                         [ngModel]="urlValue()"
                         (ngModelChange)="onUrlModelChange($event)"
                         (paste)="onUrlPaste($event)"
-                        placeholder="Paste YouTube, Reddit, Flipkart, or Twitter/X URL..."
+                        placeholder="Paste YouTube, Reddit, Instagram, Flipkart, or X URL..."
                         required />
-                      <button type="button" id="pasteBtn" class="btn-secondary" title="Paste from clipboard" (click)="onClipboardPaste()">
+                      @if (urlValue().trim().length > 0) {
+                        <button
+                          type="button"
+                          id="clearUrlBtn"
+                          class="url-clear-btn"
+                          title="Clear link"
+                          aria-label="Clear link"
+                          (click)="clearUrlInput()">
+                          ✕
+                        </button>
+                      }
+                      <button type="button" id="pasteBtn" class="btn-secondary" title="Paste link from clipboard" (click)="onClipboardPaste()">
                         Paste
                       </button>
                       <button type="submit" id="savePostBtn" class="btn btn-primary" [disabled]="savingPost()">
                         <span>{{ savingPost() ? 'Saving...' : 'Save Post' }}</span>
                       </button>
                     </div>
+
+                    @if (clipboardHint()) {
+                      <div class="clipboard-inline-hint" role="status">{{ clipboardHint() }}</div>
+                    }
 
                     <fieldset class="clip-tags-fieldset">
                       <legend class="clip-tags-legend">
@@ -265,6 +356,19 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                       </div>
                     </div>
                   }
+                  @if (showShareNudge() && !pwa.isPwaMode()) {
+                    <div id="shareNudgeBanner" class="share-nudge-banner" role="status">
+                      <span>
+                        <strong>Tip:</strong> Want to skip copying &amp; pasting? Add <strong>rel8</strong> to your phone or browser Share menu.
+                      </span>
+                      <div class="share-nudge-actions">
+                        <button type="button" class="btn-secondary share-nudge-btn" (click)="onQuickInstallOrGuide()">
+                          Enable 1-Tap Share
+                        </button>
+                        <button type="button" class="text-link-btn" (click)="dismissShareNudge()">Not now</button>
+                      </div>
+                    </div>
+                  }
                 </div>
 
                 <app-filter-bar
@@ -290,6 +394,7 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                         (deletePost)="onDeletePost($event)"
                         (editTags)="openEditPostTags($event)"
                         (tagClick)="onCardTagClick($event)"
+                        (copyLink)="onCardCopyLink($event)"
                         (openSavers)="onOpenPostSavers($event)" />
                     }
                   </div>
@@ -300,8 +405,29 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                         <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                       </svg>
                     </div>
-                    <h4>No Posts Saved Yet</h4>
-                    <p>Paste a link above or share a post from Flipkart/Reddit/Twitter to get started!</p>
+                    @if (postService.posts().length === 0) {
+                      <h4>No Posts Saved Yet</h4>
+                      <p>Copy any link and tap <strong>Paste</strong> above, try a sample link, or set up 1-tap sharing from your apps.</p>
+                      <div class="empty-actions">
+                        <button type="button" class="btn btn-primary" (click)="onClipboardPaste()">
+                          Paste from Clipboard
+                        </button>
+                        <button type="button" class="btn btn-secondary" (click)="trySampleLink()">
+                          Try a Sample Link
+                        </button>
+                        <a routerLink="/install" class="btn btn-secondary">
+                          Set Up 1-Tap Share
+                        </a>
+                      </div>
+                    } @else {
+                      <h4>No Matching Clips</h4>
+                      <p>Try clearing your search or switching platform/tag filters.</p>
+                      <div class="empty-actions">
+                        <button type="button" class="btn btn-secondary" (click)="resetFilters()">
+                          Reset Filters
+                        </button>
+                      </div>
+                    }
                   </div>
                 }
               </div>
@@ -342,11 +468,14 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.setupPanelObservers();
   }
 
+  @ViewChild('urlInputEl') urlInputEl?: ElementRef<HTMLInputElement>;
+
   readonly auth = inject(AuthService);
   readonly postService = inject(PostService);
   readonly pwa = inject(PwaService);
   readonly settings = inject(SettingsService);
   readonly tagService = inject(TagService);
+  private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly ngZone = inject(NgZone);
 
@@ -359,6 +488,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly urlValue = signal<string>('');
   readonly preview = signal<ParsePreview | null>(null);
   readonly savingPost = signal<boolean>(false);
+  readonly showHowToSave = signal<boolean>(false);
+  readonly clipboardHint = signal<string>('');
+  readonly detectedClipboardUrl = signal<string | null>(null);
+  readonly showShareNudge = signal<boolean>(false);
+  private readonly dismissedClipboardUrls = new Set<string>();
   readonly selectedSaveTags = signal<string[]>([this.settings.defaultTag()]);
   readonly newTagInput = signal<string>('');
   readonly creatingTag = signal<boolean>(false);
@@ -546,6 +680,51 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
   }
 
+  @HostListener('window:focus')
+  onWindowFocus(): void {
+    void this.checkClipboardForLink();
+  }
+
+  @HostListener('document:visibilitychange')
+  onVisibilityChange(): void {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      void this.checkClipboardForLink();
+    }
+  }
+
+  private async checkClipboardForLink(): Promise<void> {
+    if (
+      typeof navigator === 'undefined' ||
+      !this.auth.isAuthenticated() ||
+      this.currentView() !== 'clips' ||
+      this.urlValue().trim().length > 0 ||
+      !navigator.clipboard?.readText
+    ) {
+      return;
+    }
+
+    try {
+      // Only peek silently when clipboard-read is already granted so we never trigger an unwanted prompt
+      const perms = (navigator as Navigator & { permissions?: Permissions }).permissions;
+      if (!perms?.query) return;
+      const status = await perms.query({ name: 'clipboard-read' as PermissionName });
+      if (status.state !== 'granted') return;
+
+      const text = await navigator.clipboard.readText();
+      const url = extractUrlFromText(text);
+      if (
+        !isValidUrl(url) ||
+        this.dismissedClipboardUrls.has(url) ||
+        this.postService.posts().some((p) => p.url === url)
+      ) {
+        return;
+      }
+      this.detectedClipboardUrl.set(url);
+    } catch {
+      // Permissions API or clipboard read unsupported — ignore silently
+    }
+  }
+
   private async initDashboardData(): Promise<void> {
     const [, , defaultTag] = await Promise.all([
       this.postService.fetchPosts(),
@@ -554,15 +733,19 @@ export class HomeComponent implements OnInit, OnDestroy {
     ]);
     this.selectedSaveTags.set([defaultTag]);
 
-    if (typeof sessionStorage !== 'undefined') {
-      const pendingUrl = sessionStorage.getItem('duffle_pending_shared_url');
-      if (pendingUrl) {
-        sessionStorage.removeItem('duffle_pending_shared_url');
-        this.urlValue.set(pendingUrl);
-        this.toast.show('Saving pending shared link...', 'info');
-        await this.savePostFromUrl(pendingUrl);
+    if (typeof localStorage !== 'undefined') {
+      const onboardingDismissed = localStorage.getItem('duffle_onboarding_dismissed') === '1';
+      if (this.postService.posts().length === 0 && !onboardingDismissed) {
+        this.showHowToSave.set(true);
       }
     }
+
+    const pendingUrl = this.pwa.consumePendingShareUrl();
+    if (pendingUrl) {
+      this.pwa.triggerQuickSave(pendingUrl);
+    }
+
+    void this.checkClipboardForLink();
   }
 
   onAuthenticated(): void {
@@ -574,6 +757,9 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.postService.clearPosts();
     this.preview.set(null);
     this.urlValue.set('');
+    this.clipboardHint.set('');
+    this.detectedClipboardUrl.set(null);
+    this.showShareNudge.set(false);
     this.activeTag.set('ALL');
     this.selectedSaveTags.set([DEFAULT_TAG_NAME]);
     this.newTagInput.set('');
@@ -611,39 +797,138 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   onUrlModelChange(value: string): void {
     this.urlValue.set(value);
+    this.clipboardHint.set('');
     this.urlInput$.next(value);
   }
 
   onUrlPaste(event: ClipboardEvent): void {
     const pastedText = event.clipboardData?.getData('text');
-    if (pastedText) {
-      const url = extractUrlFromText(pastedText);
-      if (isValidUrl(url)) {
-        this.urlValue.set(url);
-        setTimeout(() => {
-          void this.savePostFromUrl(url);
-        }, 50);
-      }
+    if (!pastedText) return;
+
+    const url = extractUrlFromText(pastedText);
+    if (isValidUrl(url)) {
+      event.preventDefault();
+      this.applyPastedUrl(url, 'Link pasted! Review preview or tags below, then click Save Post.');
     }
   }
 
   async onClipboardPaste(): Promise<void> {
+    this.clipboardHint.set('');
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
+      this.focusInputWithPasteFallback();
+      return;
+    }
+
     try {
       const text = await navigator.clipboard.readText();
-      if (text) {
-        const url = extractUrlFromText(text);
-        this.urlValue.set(url);
-        if (isValidUrl(url)) {
-          this.toast.show('Pasted URL from clipboard. Saving...', 'info');
-          await this.savePostFromUrl(url);
-        } else {
-          void this.loadPreview(url);
-          this.toast.show('Pasted content from clipboard', 'info');
-        }
+      if (!text || !text.trim()) {
+        this.toast.show('Your clipboard is empty — copy a post link first!', 'info');
+        this.focusInputWithPasteFallback('Copy any link first, then tap here and paste.');
+        return;
+      }
+
+      const url = extractUrlFromText(text);
+      if (isValidUrl(url)) {
+        this.applyPastedUrl(url, 'Link pasted! Pick tags below and click Save Post.');
+      } else {
+        this.urlValue.set(text.trim());
+        this.clipboardHint.set('Clipboard text did not look like a URL. Paste a link starting with https://');
+        this.toast.show('Copied text is not a valid link', 'info');
       }
     } catch {
-      this.toast.show('Permission denied to read clipboard', 'error');
+      this.focusInputWithPasteFallback();
     }
+  }
+
+  private applyPastedUrl(url: string, hint: string): void {
+    this.urlValue.set(url);
+    this.detectedClipboardUrl.set(null);
+    this.clipboardHint.set(hint);
+    void this.loadPreview(url);
+  }
+
+  private focusInputWithPasteFallback(customHint?: string): void {
+    const input = this.urlInputEl?.nativeElement;
+    if (input) {
+      input.focus();
+      input.select();
+    }
+    this.clipboardHint.set(
+      customHint || 'Auto-paste was blocked by your browser — tap the box above and choose Paste (or press Cmd/Ctrl + V).'
+    );
+    this.toast.show('Tap the URL box and press Paste', 'info');
+  }
+
+  clearUrlInput(): void {
+    this.urlValue.set('');
+    this.preview.set(null);
+    this.clipboardHint.set('');
+    this.urlInputEl?.nativeElement?.focus();
+  }
+
+  formatShortUrl(url: string): string {
+    return formatDisplayUrl(url, 48);
+  }
+
+  useDetectedClipboardUrl(url: string): void {
+    this.detectedClipboardUrl.set(null);
+    this.applyPastedUrl(url, 'Link ready — choose tags below and click Save Post.');
+    this.urlInputEl?.nativeElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  async quickSaveDetectedUrl(url: string): Promise<void> {
+    this.detectedClipboardUrl.set(null);
+    await this.savePostFromUrl(url);
+  }
+
+  dismissDetectedClipboardUrl(url: string): void {
+    this.dismissedClipboardUrls.add(url);
+    this.detectedClipboardUrl.set(null);
+  }
+
+  toggleHowToSave(): void {
+    this.showHowToSave.update((v) => !v);
+  }
+
+  dismissHowToSave(): void {
+    this.showHowToSave.set(false);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('duffle_onboarding_dismissed', '1');
+    }
+  }
+
+  async onQuickInstallOrGuide(): Promise<void> {
+    if (this.pwa.canPromptInstall()) {
+      const outcome = await this.pwa.promptInstall();
+      if (outcome === 'accepted') {
+        this.showShareNudge.set(false);
+        return;
+      }
+    }
+    void this.router.navigate(['/install']);
+  }
+
+  dismissShareNudge(): void {
+    this.showShareNudge.set(false);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('duffle_share_nudge_dismissed', '1');
+    }
+  }
+
+  trySampleLink(): void {
+    const sampleUrl = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
+    this.applyPastedUrl(sampleUrl, 'Sample link loaded! Pick tags below and click Save Post to try it out.');
+    this.urlInputEl?.nativeElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  resetFilters(): void {
+    this.activeFilter.set('ALL');
+    this.activeTag.set('ALL');
+    this.searchQuery.set('');
+  }
+
+  onCardCopyLink(_post: PostItem): void {
+    this.toast.show('Link copied to clipboard!', 'success');
   }
 
   async onSaveFormSubmit(): Promise<void> {
@@ -688,7 +973,15 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.toast.show('Post clipped & saved!', 'success');
       this.urlValue.set('');
       this.preview.set(null);
+      this.clipboardHint.set('');
       this.selectedSaveTags.set([this.settings.defaultTag()]);
+      if (
+        !this.pwa.isPwaMode() &&
+        typeof localStorage !== 'undefined' &&
+        localStorage.getItem('duffle_share_nudge_dismissed') !== '1'
+      ) {
+        this.showShareNudge.set(true);
+      }
     } else if (result.status === 'duplicate') {
       this.toast.show(result.error, 'error');
       this.urlValue.set('');

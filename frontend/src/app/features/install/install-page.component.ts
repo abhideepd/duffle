@@ -1,8 +1,10 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { ToastService } from '../../core/services/toast.service';
+import { copyTextToClipboard } from '../../core/utils/url.utils';
 import { PageLayoutComponent } from '../../shared/components/page-layout/page-layout.component';
 
 @Component({
@@ -165,39 +167,57 @@ import { PageLayoutComponent } from '../../shared/components/page-layout/page-la
 
           @if (showIosShortcut()) {
             <div id="iosShortcutBox" class="step-guide-box">
-              <div class="step-guide-heading">3-Step 1-Tap Share Setup:</div>
+              <div class="step-guide-heading">Easy 2-Step Share Setup (No Token Needed):</div>
               <div class="guide-step">
                 <div class="guide-num">1</div>
-                <div class="guide-text">Open iOS <strong>Shortcuts</strong> and tap <strong>+ (New Shortcut)</strong>.</div>
+                <div class="guide-text">
+                  Open Apple <strong>Shortcuts</strong> → tap <strong>+</strong> → name it <strong>Save to rel8</strong> and turn ON <strong>Show in Share Sheet</strong>.
+                </div>
               </div>
               <div class="guide-step">
                 <div class="guide-num">2</div>
-                <div class="guide-text">Name it <strong>Save to rel8</strong> and turn ON <strong>"Show in Share Sheet"</strong> (URLs).</div>
-              </div>
-              <div class="guide-step">
-                <div class="guide-num">3</div>
                 <div class="guide-text">
-                  Add action <strong>"Get Contents of URL"</strong>:
-                  <br>• URL: <code>https://www.rel8.fyi/api/posts</code>
-                  <br>• Method: <code>POST</code>
-                  <br>• Header: <code>Authorization: Bearer [Your Token]</code>
-                  <br>• JSON Body: <code>&#123;"url": Shortcut Input&#125;</code>
+                  Add action <strong>Open URLs</strong> and set the URL to:
+                  <div class="shortcut-url-copy-row">
+                    <code>{{ shareShortcutTemplate }}</code>
+                    <button type="button" class="copy-token-btn" (click)="copyShareTemplate()">Copy URL</button>
+                  </div>
+                  <span class="guide-subnote">Tap inside the URL field and replace <code>URL</code> with the <strong>Shortcut Input</strong> variable. Whenever you share any post, rel8 opens with live preview &amp; tag picker!</span>
                 </div>
               </div>
 
-              <div id="iosUserTokenContainer" class="token-section">
-                <div class="token-section-label">Your Personal Auth Token (Tap to copy):</div>
-                <div class="token-copy-box">
-                  @if (auth.token(); as token) {
-                    <span id="iosTokenDisplay" class="token-text">{{ token }}</span>
-                    <button type="button" id="copyIosTokenBtn" class="copy-token-btn" (click)="copyToken(token)">Copy</button>
-                  } @else {
-                    <span id="iosTokenDisplay" class="token-text">
-                      <a routerLink="/" class="token-login-link">Log in to rel8</a> to view your token
-                    </span>
-                  }
+              <button type="button" class="text-link-btn ios-advanced-toggle" (click)="showIosAdvanced.set(!showIosAdvanced())">
+                {{ showIosAdvanced() ? 'Hide' : 'Advanced:' }} Silent background save (uses API token)
+              </button>
+
+              @if (showIosAdvanced()) {
+                <div class="ios-advanced-box">
+                  <div class="guide-step">
+                    <div class="guide-num">3</div>
+                    <div class="guide-text">
+                      Instead of <em>Open URLs</em>, add <strong>Get Contents of URL</strong>:
+                      <br>• URL: <code>{{ apiPostsUrl }}</code>
+                      <br>• Method: <code>POST</code>
+                      <br>• Header: <code>Authorization: Bearer [Your Token]</code>
+                      <br>• JSON Body: <code>&#123;"url": Shortcut Input&#125;</code>
+                    </div>
+                  </div>
+
+                  <div id="iosUserTokenContainer" class="token-section">
+                    <div class="token-section-label">Your Personal Auth Token (Tap to copy):</div>
+                    <div class="token-copy-box">
+                      @if (auth.token(); as token) {
+                        <span id="iosTokenDisplay" class="token-text">{{ token }}</span>
+                        <button type="button" id="copyIosTokenBtn" class="copy-token-btn" (click)="copyToken(token)">Copy</button>
+                      } @else {
+                        <span id="iosTokenDisplay" class="token-text">
+                          <a routerLink="/" class="token-login-link">Log in to rel8</a> to view your token
+                        </span>
+                      }
+                    </div>
+                  </div>
                 </div>
-              </div>
+              }
             </div>
           }
 
@@ -265,18 +285,23 @@ import { PageLayoutComponent } from '../../shared/components/page-layout/page-la
           </ul>
 
           <div class="card-actions">
-            <button type="button" id="desktopInstallBtn" class="btn-action-primary btn-install-desktop" (click)="onDesktopInstall()">
+            <a [href]="bookmarkletSafeUrl" class="btn-action-primary btn-install-desktop" title="Drag this button to your bookmarks bar" (click)="onBookmarkletClick($event)">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Save to rel8 (Drag to Bookmarks Bar)</span>
+            </a>
+            <button type="button" id="desktopInstallBtn" class="btn-action-secondary" (click)="onDesktopInstall()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
                 <line x1="8" y1="21" x2="16" y2="21"></line>
                 <line x1="12" y1="17" x2="12" y2="21"></line>
               </svg>
-              <span>Install</span>
+              <span>Install Desktop Window App</span>
             </button>
-            <a routerLink="/" class="btn-action-secondary">
-              <span>Open in Browser</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </a>
+            <button type="button" class="btn-action-secondary" (click)="copyBookmarklet()">
+              <span>Copy Bookmarklet Code (All Browsers)</span>
+            </button>
           </div>
 
           @if (showDesktopGuide()) {
@@ -461,14 +486,23 @@ export class InstallPageComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly pwa = inject(PwaService);
   private readonly toast = inject(ToastService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly bannerText = signal<string>('');
   readonly highlightedCard = signal<'ios' | 'android' | 'ext' | null>(null);
   readonly showAndroidGuide = signal<boolean>(false);
   readonly showIosShortcut = signal<boolean>(false);
+  readonly showIosAdvanced = signal<boolean>(false);
   readonly showIosPwa = signal<boolean>(false);
   readonly showDesktopGuide = signal<boolean>(false);
   readonly showExtGuide = signal<boolean>(false);
+
+  private readonly appOrigin = 'https://www.rel8.fyi';
+
+  readonly shareShortcutTemplate = `${this.appOrigin}/?url=URL`;
+  readonly apiPostsUrl = `${this.appOrigin}/api/posts`;
+  readonly bookmarkletHref = `javascript:(function(){window.open('${this.appOrigin}/?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title),'_blank');})();`;
+  readonly bookmarkletSafeUrl: SafeUrl = this.sanitizer.bypassSecurityTrustUrl(this.bookmarkletHref);
 
   ngOnInit(): void {
     this.detectPlatform();
@@ -510,14 +544,35 @@ export class InstallPageComponent implements OnInit {
     }
   }
 
-  copyToken(token: string): void {
-    navigator.clipboard
-      .writeText(token)
-      .then(() => {
-        this.toast.show('Auth token copied to clipboard!', 'success');
-      })
-      .catch(() => {
-        this.toast.show('Please select and copy the token manually', 'info');
-      });
+  async copyToken(token: string): Promise<void> {
+    const ok = await copyTextToClipboard(token);
+    if (ok) {
+      this.toast.show('Auth token copied to clipboard!', 'success');
+    } else {
+      this.toast.show('Please select and copy the token manually', 'info');
+    }
+  }
+
+  async copyShareTemplate(): Promise<void> {
+    const ok = await copyTextToClipboard(this.shareShortcutTemplate);
+    if (ok) {
+      this.toast.show('Shortcut URL copied! Paste it into Open URLs.', 'success');
+    } else {
+      this.toast.show('Copy the URL shown above', 'info');
+    }
+  }
+
+  onBookmarkletClick(event: Event): void {
+    event.preventDefault();
+    this.toast.show('Drag this button onto your browser Bookmarks Bar (or use Copy Bookmarklet Code)!', 'info');
+  }
+
+  async copyBookmarklet(): Promise<void> {
+    const ok = await copyTextToClipboard(this.bookmarkletHref);
+    if (ok) {
+      this.toast.show('Bookmarklet copied! Create a new bookmark and paste it as the URL.', 'success');
+    } else {
+      this.toast.show('Could not copy bookmarklet code', 'error');
+    }
   }
 }

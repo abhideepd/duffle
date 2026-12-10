@@ -23,8 +23,20 @@ export function extractUsername(email: string | null | undefined): string {
 
 export function extractUrlFromText(text: string | null | undefined): string {
   if (!text) return '';
-  const match = text.match(/(https?:\/\/[^\s]+)/i);
-  return match ? match[0].replace(/[\)\]\.,]+$/, '').trim() : text.trim();
+  const trimmed = text.trim();
+  const explicitMatch = trimmed.match(/(https?:\/\/[^\s]+)/i);
+  if (explicitMatch) {
+    return explicitMatch[0].replace(/[\)\]\.,;!?]+$/, '').trim();
+  }
+
+  // Handle pasted/shared links missing an explicit scheme (e.g. "youtu.be/xyz" or "x.com/user/status/1")
+  const bareMatch = trimmed.match(/(?:^|\s)((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+\/[^\s]*|[a-z0-9-]+\.(?:com|org|net|io|co|in|me|be|ly|fyi|app|dev|tv|fm)\b[^\s]*)/i);
+  if (bareMatch?.[1]) {
+    const cleaned = bareMatch[1].replace(/[\)\]\.,;!?]+$/, '').trim();
+    return `https://${cleaned}`;
+  }
+
+  return trimmed;
 }
 
 export function isValidUrl(value: string | null | undefined): boolean {
@@ -32,6 +44,46 @@ export function isValidUrl(value: string | null | undefined): boolean {
   try {
     const u = new URL(value);
     return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function formatDisplayUrl(value: string | null | undefined, maxLength = 46): string {
+  if (!value) return '';
+  try {
+    const u = new URL(value);
+    const short = `${u.hostname.replace(/^www\./, '')}${u.pathname}${u.search}`;
+    return short.length > maxLength ? `${short.slice(0, maxLength - 1)}…` : short;
+  } catch {
+    return value.length > maxLength ? `${value.slice(0, maxLength - 1)}…` : value;
+  }
+}
+
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to legacy textarea fallback
+    }
+  }
+
+  if (typeof document === 'undefined') return false;
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
   } catch {
     return false;
   }

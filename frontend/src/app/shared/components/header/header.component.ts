@@ -54,13 +54,13 @@ import { BrandLogoComponent } from '../brand-logo/brand-logo.component';
 
           @if (mode === 'home') {
             @if (!pwa.isPwaMode()) {
-              <a routerLink="/install" id="installPwaBtn" class="btn btn-secondary install-header-btn" title="Install rel8" aria-label="Install rel8">
+              <a routerLink="/install" id="installPwaBtn" class="btn btn-secondary install-header-btn" title="Install rel8 for 1-tap Share menu & offline access" aria-label="Set up 1-tap Share and install app">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="7 10 12 15 17 10"></polyline>
-                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                  <polyline points="16 6 12 2 8 6"></polyline>
+                  <line x1="12" y1="2" x2="12" y2="15"></line>
                 </svg>
-                <span>Install</span>
+                <span>Get Share App</span>
               </a>
             }
 
