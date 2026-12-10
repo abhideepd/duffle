@@ -1,10 +1,12 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ParsePreview, PostItem, PostSaver, UserProfile } from '../../models/duffle.models';
+import { DEFAULT_TAG_NAME, ParsePreview, PostItem, PostSaver, UserProfile } from '../../models/duffle.models';
 import { getApiBase } from '../utils/url.utils';
 import { AuthService } from './auth.service';
 import { IndexedDbService } from './indexed-db.service';
+import { SettingsService } from './settings.service';
+import { TagService } from './tag.service';
 import { ToastService } from './toast.service';
 
 export type SavePostResult =
@@ -19,6 +21,8 @@ export class PostService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly db = inject(IndexedDbService);
+  private readonly settings = inject(SettingsService);
+  private readonly tagService = inject(TagService);
   private readonly toast = inject(ToastService);
   private readonly apiBase = getApiBase();
 
@@ -33,6 +37,8 @@ export class PostService {
         this.toast.show('Back online! Syncing latest posts...', 'success');
         if (this.auth.isAuthenticated()) {
           void this.fetchPosts();
+          void this.tagService.fetchTags();
+          void this.settings.fetchSettings();
         }
       });
 
@@ -41,6 +47,7 @@ export class PostService {
         this.toast.show('Connection lost. Working offline.', 'error');
         if (this.auth.isAuthenticated()) {
           void this.loadOfflinePosts();
+          void this.tagService.loadOfflineTags();
         }
       });
 
@@ -52,6 +59,8 @@ export class PostService {
 
   clearPosts(): void {
     this.posts.set([]);
+    this.tagService.clearTags();
+    this.settings.clearSettings();
   }
 
   async fetchPosts(): Promise<void> {
@@ -90,13 +99,21 @@ export class PostService {
     }
   }
 
-  async savePost(url: string): Promise<SavePostResult> {
+  async savePost(url: string, tags?: string[]): Promise<SavePostResult> {
+    const fallback = this.settings.defaultTag() || DEFAULT_TAG_NAME;
+    const normalizedTags =
+      tags && tags.length > 0
+        ? tags.map((t) => this.tagService.normalizeTagName(t)).filter(Boolean)
+        : [fallback];
+    const payloadTags = normalizedTags.length > 0 ? normalizedTags : [fallback];
+
     try {
       const post = await firstValueFrom(
-        this.http.post<PostItem>(`${this.apiBase}/posts`, { url })
+        this.http.post<PostItem>(`${this.apiBase}/posts`, { url, tags: payloadTags })
       );
       this.posts.update((list) => [post, ...list]);
       void this.db.saveSinglePostToCache(post);
+      void this.tagService.fetchTags();
       return { status: 'ok', post };
     } catch (err) {
       if (err instanceof HttpErrorResponse) {
@@ -116,11 +133,39 @@ export class PostService {
     }
   }
 
+  async updatePostTags(
+    postId: number,
+    tags: string[]
+  ): Promise<{ status: 'ok'; post: PostItem } | { status: 'error'; error: string }> {
+    const fallback = this.settings.defaultTag() || DEFAULT_TAG_NAME;
+    const normalizedTags = tags
+      .map((t) => this.tagService.normalizeTagName(t))
+      .filter(Boolean);
+    const payloadTags = normalizedTags.length > 0 ? normalizedTags : [fallback];
+
+    try {
+      const updated = await firstValueFrom(
+        this.http.put<PostItem>(`${this.apiBase}/posts/${postId}/tags`, { tags: payloadTags })
+      );
+      this.posts.update((list) => list.map((p) => (p.id === postId ? updated : p)));
+      void this.db.saveSinglePostToCache(updated);
+      void this.tagService.fetchTags();
+      return { status: 'ok', post: updated };
+    } catch (err) {
+      const msg =
+        err instanceof HttpErrorResponse && err.error?.error
+          ? err.error.error
+          : 'Failed to update tags';
+      return { status: 'error', error: msg };
+    }
+  }
+
   async deletePost(id: number): Promise<boolean> {
     try {
       await firstValueFrom(this.http.delete(`${this.apiBase}/posts/${id}`));
       this.posts.update((list) => list.filter((p) => p.id !== id));
       void this.db.deletePostFromCache(id);
+      void this.tagService.fetchTags();
       this.toast.show('Post deleted', 'success');
       return true;
     } catch {

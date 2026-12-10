@@ -34,6 +34,13 @@ const popUrlInput = document.getElementById('popUrlInput');
 const popLogoutBtn = document.getElementById('popLogoutBtn');
 const recentList = document.getElementById('recentList');
 const statusMsg = document.getElementById('popStatusMsg');
+const popTagsList = document.getElementById('popTagsList');
+const popNewTagInput = document.getElementById('popNewTagInput');
+const popAddTagBtn = document.getElementById('popAddTagBtn');
+
+let availableTags = ['general', 'private'];
+let defaultTag = 'general';
+let selectedTags = new Set([defaultTag]);
 
 document.addEventListener('DOMContentLoaded', async () => {
   console.info('[Duffle Extension Popup] Initializing extension popup...');
@@ -89,6 +96,17 @@ function setupEventListeners() {
   saveTabBtn.addEventListener('click', handleSaveCurrentTab);
   popClipForm.addEventListener('submit', handleSaveUrl);
   popLogoutBtn.addEventListener('click', handleLogout);
+  if (popAddTagBtn) {
+    popAddTagBtn.addEventListener('click', handleCreateTag);
+  }
+  if (popNewTagInput) {
+    popNewTagInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        handleCreateTag();
+      }
+    });
+  }
 }
 
 async function handleSendOtp(e) {
@@ -190,13 +208,17 @@ async function handleSaveCurrentTab() {
       return;
     }
 
+    const tagsToSave = selectedTags.size > 0 ? Array.from(selectedTags) : [defaultTag];
     const response = await chrome.runtime.sendMessage({
       action: 'SAVE_URL',
-      url: tab.url
+      url: tab.url,
+      tags: tagsToSave
     });
 
     if (response && response.success) {
       showStatus('Current tab saved!', 'success');
+      selectedTags = new Set([defaultTag]);
+      renderTagChips();
       fetchRecentPosts();
     } else {
       showStatus(response?.error || 'Failed to save tab', 'error');
@@ -214,14 +236,18 @@ async function handleSaveUrl(e) {
   if (!url) return;
 
   try {
+    const tagsToSave = selectedTags.size > 0 ? Array.from(selectedTags) : [defaultTag];
     const response = await chrome.runtime.sendMessage({
       action: 'SAVE_URL',
-      url: url
+      url: url,
+      tags: tagsToSave
     });
 
     if (response && response.success) {
       showStatus('Link saved!', 'success');
       popUrlInput.value = '';
+      selectedTags = new Set([defaultTag]);
+      renderTagChips();
       fetchRecentPosts();
     } else {
       showStatus(response?.error || 'Failed to save link', 'error');
@@ -256,16 +282,110 @@ function renderRecentList(posts) {
     return;
   }
 
-  recentList.innerHTML = posts.map(post => `
-    <div class="recent-item">
-      <div class="recent-item-title">${escapeHtml(post.title)}</div>
-      <div class="recent-item-tag">${post.platform}</div>
-    </div>
+  recentList.innerHTML = posts.map(post => {
+    const tags = Array.isArray(post.tags) && post.tags.length > 0 ? post.tags : ['general'];
+    const tagStr = tags.map(t => `#${escapeHtml(t)}`).join(' ');
+    return `
+      <div class="recent-item">
+        <div class="recent-item-title">${escapeHtml(post.title)}</div>
+        <div class="recent-item-tag">${post.platform} · ${tagStr}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function fetchUserTags() {
+  const { duffle_token: token } = await chrome.storage.local.get('duffle_token');
+  if (!token) return;
+
+  try {
+    const apiBase = await getApiBase();
+    const [tagsRes, settingsRes] = await Promise.all([
+      fetch(`${apiBase}/tags`, { headers: { 'Authorization': `Bearer ${token}` } }),
+      fetch(`${apiBase}/settings`, { headers: { 'Authorization': `Bearer ${token}` } })
+    ]);
+    if (settingsRes.ok) {
+      const settingsData = await settingsRes.json();
+      if (settingsData?.defaultTag === 'private' || settingsData?.defaultTag === 'general') {
+        defaultTag = settingsData.defaultTag;
+        selectedTags = new Set([defaultTag]);
+        const hintEl = document.querySelector('.pop-tags-hint');
+        if (hintEl) hintEl.textContent = `Defaults to #${defaultTag}`;
+      }
+    }
+    if (tagsRes.ok) {
+      const tags = await tagsRes.json();
+      const names = tags.map(t => t.name).filter(Boolean);
+      availableTags = names.length > 0 ? names : ['general', 'private'];
+      if (!availableTags.includes('private')) {
+        availableTags.splice(1, 0, 'private');
+      }
+      renderTagChips();
+    }
+  } catch (err) {
+    console.warn('Failed to load tags:', err);
+  }
+}
+
+function renderTagChips() {
+  if (!popTagsList) return;
+  popTagsList.innerHTML = availableTags.map(name => `
+    <button type="button" class="pop-tag-chip ${selectedTags.has(name) ? 'active' : ''}" data-tag="${escapeHtml(name)}">
+      #${escapeHtml(name)}
+    </button>
   `).join('');
+
+  popTagsList.querySelectorAll('.pop-tag-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tag = btn.getAttribute('data-tag');
+      if (!tag) return;
+      if (selectedTags.has(tag)) {
+        selectedTags.delete(tag);
+      } else {
+        selectedTags.add(tag);
+      }
+      renderTagChips();
+    });
+  });
+}
+
+async function handleCreateTag() {
+  if (!popNewTagInput) return;
+  const raw = popNewTagInput.value.trim().replace(/^#+/, '').replace(/\s+/g, ' ').toLowerCase();
+  if (!raw) return;
+
+  const { duffle_token: token } = await chrome.storage.local.get('duffle_token');
+  if (!token) return;
+
+  try {
+    const apiBase = await getApiBase();
+    const res = await fetch(`${apiBase}/tags`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ name: raw })
+    });
+    const data = await res.json();
+    const tagName = data?.name || data?.tag?.name || raw;
+    if (!availableTags.includes(tagName)) {
+      availableTags.push(tagName);
+    }
+    selectedTags.add(tagName);
+    popNewTagInput.value = '';
+    renderTagChips();
+    showStatus(res.ok ? `Tag #${tagName} added` : `Selected #${tagName}`, 'success');
+  } catch (err) {
+    showStatus('Could not add tag', 'error');
+  }
 }
 
 async function handleLogout() {
   await chrome.storage.local.remove(['duffle_token', 'duffle_email', 'duffle_pending_email']);
+  availableTags = ['general', 'private'];
+  defaultTag = 'general';
+  selectedTags = new Set(['general']);
   showAuthView();
   showStatus('Logged out', 'success');
 }
@@ -296,6 +416,8 @@ function showMainView(email) {
   authView.classList.add('hidden');
   mainView.classList.remove('hidden');
   userStatus.textContent = email || 'Logged In';
+  renderTagChips();
+  fetchUserTags();
   fetchRecentPosts();
 }
 

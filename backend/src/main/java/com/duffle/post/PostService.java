@@ -7,6 +7,8 @@ import com.duffle.post.dto.CreatePostRequest;
 import com.duffle.post.dto.ParsePreviewResponse;
 import com.duffle.post.dto.PostResponse;
 import com.duffle.post.dto.UserProfileResponse;
+import com.duffle.tag.Tag;
+import com.duffle.tag.TagService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -28,15 +30,18 @@ public class PostService {
     private final PostRepository postRepository;
     private final UserRepository userRepository;
     private final MetadataExtractorService metadataExtractorService;
+    private final TagService tagService;
 
     private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+");
 
     public PostService(PostRepository postRepository,
                        UserRepository userRepository,
-                       MetadataExtractorService metadataExtractorService) {
+                       MetadataExtractorService metadataExtractorService,
+                       TagService tagService) {
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.metadataExtractorService = metadataExtractorService;
+        this.tagService = tagService;
     }
 
     @Transactional
@@ -81,23 +86,56 @@ public class PostService {
                 meta.getThumbnailUrl(),
                 meta.getContentHtml()
         );
+        Set<Tag> resolvedTags = tagService.resolveTagsForPost(userId, request.getTags());
+        post.setTags(resolvedTags);
 
         Post saved = postRepository.save(post);
-        log.info("Successfully created post id={} platform={} title='{}' by @{} for userId={}",
-                saved.getId(), saved.getPlatform(), saved.getTitle(), username, userId);
+        log.info("Successfully created post id={} platform={} title='{}' tags={} by @{} for userId={}",
+                saved.getId(), saved.getPlatform(), saved.getTitle(),
+                resolvedTags.stream().map(Tag::getName).toList(), username, userId);
 
         List<PostResponse> enriched = enrichPosts(List.of(saved), userId);
         return enriched.isEmpty() ? new PostResponse(saved) : enriched.get(0);
     }
 
+    @Transactional(readOnly = true)
     public List<PostResponse> getUserPosts(Long userId) {
-        log.info("Fetching saved posts for userId={}", userId);
-        List<Post> posts = postRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        return getUserPosts(userId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PostResponse> getUserPosts(Long userId, String tagFilter) {
+        log.info("Fetching saved posts for userId={} tagFilter={}", userId, tagFilter);
+        List<Post> posts = postRepository.findByUserIdWithTagsOrderByCreatedAtDesc(userId);
         List<PostResponse> enriched = enrichPosts(posts, userId);
+        String normalizedFilter = Tag.normalizeName(tagFilter);
+        if (!normalizedFilter.isEmpty()) {
+            enriched = enriched.stream()
+                    .filter(p -> p.getTags() != null && p.getTags().stream()
+                            .anyMatch(t -> t.equalsIgnoreCase(normalizedFilter)))
+                    .collect(Collectors.toList());
+        }
         log.info("Enriched and returning {} post(s) for userId={}", enriched.size(), userId);
         return enriched;
     }
 
+    @Transactional
+    public PostResponse updatePostTags(Long userId, Long postId, List<String> tagNames) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new NoSuchElementException("Post not found"));
+        if (!post.getUserId().equals(userId)) {
+            throw new SecurityException("You do not have permission to edit tags on this post");
+        }
+        Set<Tag> resolvedTags = tagService.resolveTagsForPost(userId, tagNames);
+        post.setTags(resolvedTags);
+        Post saved = postRepository.save(post);
+        log.info("Updated tags on postId={} for userId={} to {}",
+                postId, userId, resolvedTags.stream().map(Tag::getName).toList());
+        List<PostResponse> enriched = enrichPosts(List.of(saved), userId);
+        return enriched.isEmpty() ? new PostResponse(saved) : enriched.get(0);
+    }
+
+    @Transactional(readOnly = true)
     public List<PostResponse> getCommunityFeed(Long currentUserId, int page, int size) {
         int pageSize = Math.max(1, Math.min(size, 50));
         int pageIndex = Math.max(0, page);
@@ -107,7 +145,7 @@ public class PostService {
         if (currentUserId != null) {
             postPage = postRepository.findCommunityFeedExcludingUser(currentUserId, pageRequest);
         } else {
-            postPage = postRepository.findAllByOrderByCreatedAtDesc(pageRequest);
+            postPage = postRepository.findPublicCommunityFeed(pageRequest);
         }
 
         // Deduplicate by URL so multiple saves of the same link across the community show once with aggregated count
@@ -122,6 +160,7 @@ public class PostService {
         return enrichPosts(distinctPosts, currentUserId);
     }
 
+    @Transactional(readOnly = true)
     public UserProfileResponse getUserPublicProfile(String username, Long currentUserId) {
         if (username == null || username.isBlank()) {
             throw new IllegalArgumentException("Username cannot be empty");
@@ -144,10 +183,16 @@ public class PostService {
             throw new NoSuchElementException("User @" + cleanUsername + " not found");
         }
 
-        List<Post> posts = postRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
+        boolean isOwner = currentUserId != null && user.getId().equals(currentUserId);
+        List<Post> posts = postRepository.findByUserIdWithTagsOrderByCreatedAtDesc(user.getId());
+        if (!isOwner) {
+            posts = posts.stream()
+                    .filter(p -> !isPrivatePost(p))
+                    .collect(Collectors.toList());
+        }
         List<PostResponse> enrichedPosts = enrichPosts(posts, currentUserId);
-        long totalSaved = postRepository.countByUserId(user.getId());
-        log.info("Public profile resolved for user @{} (userId={}): {} posts returned, totalSaved={}", 
+        long totalSaved = isOwner ? postRepository.countByUserId(user.getId()) : enrichedPosts.size();
+        log.info("Public profile resolved for user @{} (userId={}): {} posts returned, totalSaved={}",
                 user.getUsername(), user.getId(), enrichedPosts.size(), totalSaved);
 
         return new UserProfileResponse(user.getUsername(), totalSaved, user.getCreatedAt(), enrichedPosts);
@@ -165,6 +210,7 @@ public class PostService {
         return false;
     }
 
+    @Transactional(readOnly = true)
     public ParsePreviewResponse previewUrl(String rawUrl, Long currentUserId) {
         String raw = rawUrl != null ? rawUrl.trim() : "";
         String url = extractCleanUrl(raw);
@@ -180,6 +226,7 @@ public class PostService {
         }
 
         List<String> savedByUsers = matches.stream()
+                .filter(p -> !isPrivatePost(p))
                 .map(p -> (p.getSavedByUsername() != null && !p.getSavedByUsername().isBlank())
                         ? p.getSavedByUsername() : "user" + p.getUserId())
                 .distinct()
@@ -215,6 +262,10 @@ public class PostService {
         for (Post p : allMatches) {
             String u = p.getUrl();
             if (u == null) continue;
+            userIdsByUrl.computeIfAbsent(u, k -> new HashSet<>()).add(p.getUserId());
+            if (isPrivatePost(p)) {
+                continue;
+            }
             String uname = p.getSavedByUsername();
             if (uname == null || uname.isBlank()) {
                 uname = usernameByUserId.computeIfAbsent(p.getUserId(), uid ->
@@ -223,7 +274,6 @@ public class PostService {
             }
 
             usernamesByUrl.computeIfAbsent(u, k -> new ArrayList<>()).add(uname);
-            userIdsByUrl.computeIfAbsent(u, k -> new HashSet<>()).add(p.getUserId());
         }
 
         return posts.stream().map(post -> {
@@ -246,6 +296,7 @@ public class PostService {
         }).collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> getSaversForUrl(String rawUrl, Long currentUserId) {
         if (rawUrl == null || rawUrl.isBlank()) return Collections.emptyList();
         String clean = extractCleanUrl(rawUrl);
@@ -260,6 +311,7 @@ public class PostService {
         Set<Long> seenUserIds = new HashSet<>();
 
         for (Post p : matches) {
+            if (isPrivatePost(p)) continue;
             if (!seenUserIds.add(p.getUserId())) continue;
             User u = userRepository.findById(p.getUserId()).orElse(null);
             String username = p.getSavedByUsername();
@@ -285,6 +337,11 @@ public class PostService {
             list.add(map);
         }
         return list;
+    }
+
+    private boolean isPrivatePost(Post post) {
+        return post.getTags() != null && post.getTags().stream()
+                .anyMatch(t -> Tag.PRIVATE_TAG_NAME.equalsIgnoreCase(t.getName()));
     }
 
     private String extractCleanUrl(String input) {

@@ -234,3 +234,69 @@ input:focus {
 .status-msg.error { background: rgba(239, 68, 68, 0.2); color: #f87171; }
 
 .hidden { display: none !important; }
+
+
+.pop-tags-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pop-tags-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+.pop-tags-hint {
+  font-weight: 400;
+  font-size: 0.7rem;
+}
+
+.pop-tags-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 76px;
+  overflow-y: auto;
+}
+
+.pop-tag-chip {
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-sub);
+  cursor: pointer;
+}
+
+.pop-tag-chip.active {
+  background: rgba(99, 102, 241, 0.25);
+  border-color: var(--accent);
+  color: #e0e7ff;
+}
+
+.pop-tag-create {
+  display: flex;
+  gap: 6px;
+}
+
+.pop-tag-create input {
+  padding: 6px 8px;
+  font-size: 0.78rem;
+}
+
+.pop-add-tag-btn {
+  padding: 6px 10px !important;
+  font-size: 0.75rem !important;
+  white-space: nowrap;
+}

@@ -17,6 +17,9 @@ public class User {
     @Column(unique = true)
     private String username;
 
+    @Column(name = "default_tag", length = 40)
+    private String defaultTag = "general";
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
@@ -57,6 +60,17 @@ public class User {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getDefaultTag() {
+        if ("private".equalsIgnoreCase(defaultTag)) {
+            return "private";
+        }
+        return "general";
+    }
+
+    public void setDefaultTag(String defaultTag) {
+        this.defaultTag = "private".equalsIgnoreCase(defaultTag) ? "private" : "general";
     }
 
     private static String deriveUsername(String email) {

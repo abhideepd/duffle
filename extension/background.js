@@ -41,7 +41,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   console.info('[Duffle Extension] Background script received message:', message.action);
   if (message.action === 'SAVE_URL') {
     (async () => {
-      const result = await savePostFromExtension(message.url);
+      const result = await savePostFromExtension(message.url, message.tags);
       sendResponse(result);
     })();
     return true; // keeps channel open for async response
@@ -49,7 +49,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 // Core Save Post function
-async function savePostFromExtension(url) {
+async function savePostFromExtension(url, tags) {
   console.info('[Duffle Extension] Attempting to save URL via backend:', url);
   try {
     const { duffle_token: token } = await chrome.storage.local.get('duffle_token');
@@ -61,6 +61,7 @@ async function savePostFromExtension(url) {
       return { success: false, error: 'Please log in first' };
     }
 
+    const bodyPayload = Array.isArray(tags) && tags.length > 0 ? { url, tags } : { url };
     const apiBase = await getApiBase();
     console.info('[Duffle Extension] Sending POST to:', `${apiBase}/posts`);
     const response = await fetch(`${apiBase}/posts`, {
@@ -69,7 +70,7 @@ async function savePostFromExtension(url) {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify({ url })
+      body: JSON.stringify(bodyPayload)
     });
 
     if (response.ok) {

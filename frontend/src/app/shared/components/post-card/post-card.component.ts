@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SafeHtmlPipe } from '../../../core/pipes/safe-html.pipe';
 import { formatShortDate } from '../../../core/utils/url.utils';
-import { PostItem } from '../../../models/duffle.models';
+import { DEFAULT_TAG_NAME, PRIVATE_TAG_NAME, PostItem } from '../../../models/duffle.models';
 
 @Component({
   selector: 'app-post-card',
@@ -35,6 +35,34 @@ import { PostItem } from '../../../models/duffle.models';
         <h4 class="card-title">{{ post.title }}</h4>
         <div class="card-author">{{ post.author || post.platform }}</div>
 
+        <div class="card-tags-row">
+          @for (tag of postTags; track tag) {
+            <button
+              type="button"
+              class="card-tag-chip"
+              [class.default-tag]="tag === defaultTagName"
+              [class.private-tag]="tag === privateTagName"
+              (click)="tagClick.emit(tag)"
+              [title]="tag === privateTagName ? 'Private (hidden from Discover Feed) · Click to filter' : 'Filter by #' + tag">
+              {{ tag === privateTagName ? '🔒 #' + tag : '#' + tag }}
+            </button>
+          }
+          @if (mode === 'owner') {
+            <button
+              type="button"
+              class="card-tag-edit-btn"
+              [attr.aria-label]="'Edit tags for ' + post.title"
+              title="Edit tags"
+              (click)="editTags.emit(post)">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+              <span>Tags</span>
+            </button>
+          }
+        </div>
+
         @if (socialInfo; as social) {
           <div
             class="card-social-badge clickable"
@@ -62,7 +90,7 @@ import { PostItem } from '../../../models/duffle.models';
           <div class="card-actions">
             <a [href]="post.url" target="_blank" rel="noopener" class="action-btn">
               <span>Open</span>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                 <polyline points="15 3 21 3 21 9"></polyline>
                 <line x1="10" y1="14" x2="21" y2="3"></line>
@@ -74,8 +102,9 @@ import { PostItem } from '../../../models/duffle.models';
                 type="button"
                 class="action-btn delete delete-post-btn"
                 title="Delete"
+                aria-label="Delete post"
                 (click)="deletePost.emit(post.id)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <polyline points="3 6 5 6 21 6"></polyline>
                   <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                 </svg>
@@ -100,8 +129,9 @@ import { PostItem } from '../../../models/duffle.models';
                 type="button"
                 class="action-btn share-post-btn"
                 title="Share link"
+                aria-label="Share link"
                 (click)="sharePost.emit(post)">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <circle cx="18" cy="5" r="3"></circle>
                   <circle cx="6" cy="12" r="3"></circle>
                   <circle cx="18" cy="19" r="3"></circle>
@@ -117,6 +147,9 @@ import { PostItem } from '../../../models/duffle.models';
   `
 })
 export class PostCardComponent {
+  readonly defaultTagName = DEFAULT_TAG_NAME;
+  readonly privateTagName = PRIVATE_TAG_NAME;
+
   @Input({ required: true }) post!: PostItem;
   @Input() mode: 'owner' | 'public' = 'owner';
   @Input() currentUsername = '';
@@ -128,6 +161,14 @@ export class PostCardComponent {
   @Output() readonly saveToMyClips = new EventEmitter<string>();
   @Output() readonly sharePost = new EventEmitter<PostItem>();
   @Output() readonly openSavers = new EventEmitter<PostItem>();
+  @Output() readonly editTags = new EventEmitter<PostItem>();
+  @Output() readonly tagClick = new EventEmitter<string>();
+
+  get postTags(): string[] {
+    return this.post.tags && this.post.tags.length > 0
+      ? this.post.tags
+      : [DEFAULT_TAG_NAME];
+  }
 
   get formattedDate(): string {
     return formatShortDate(this.post.createdAt);

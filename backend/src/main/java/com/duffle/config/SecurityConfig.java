@@ -35,6 +35,7 @@ public class SecurityConfig {
                 .requestMatchers(
                         "/", "/index.html",
                         "/install", "/install.html",
+                        "/settings", "/settings.html", "/config",
                         "/profile", "/profile.html", "/profile/*",
                         "/*.js", "/*.css", "/*.map", "/*.ico", "/*.png", "/*.svg", "/*.webmanifest", "/*.json", "/*.woff2", "/*.woff", "/*.ttf",
                         "/assets/**", "/downloads/**", "/icons/**", "/media/**",

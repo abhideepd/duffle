@@ -6,8 +6,8 @@ import { PostService } from '../../core/services/post.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { ToastService } from '../../core/services/toast.service';
 import { formatShortDate } from '../../core/utils/url.utils';
-import { FilterValue, PostItem } from '../../models/duffle.models';
-import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
+import { DEFAULT_TAG_NAME, FilterValue, PRIVATE_TAG_NAME, PostItem, TagFilterValue } from '../../models/duffle.models';
+import { FilterBarComponent, TagFilterOption } from '../../shared/components/filter-bar/filter-bar.component';
 import { PageLayoutComponent } from '../../shared/components/page-layout/page-layout.component';
 import { PostCardComponent } from '../../shared/components/post-card/post-card.component';
 
@@ -108,9 +108,12 @@ import { PostCardComponent } from '../../shared/components/post-card/post-card.c
       <div class="profile-gallery-controls">
         <app-filter-bar
           [activeFilter]="activeFilter()"
+          [activeTag]="activeTag()"
+          [availableTags]="profileTagOptions()"
           [searchQuery]="searchQuery()"
-          searchPlaceholder="Search saved links..."
+          searchPlaceholder="Search saved links or #tags..."
           (filterChange)="activeFilter.set($event)"
+          (tagChange)="activeTag.set($event)"
           (searchChange)="searchQuery.set($event)" />
       </div>
 
@@ -129,6 +132,7 @@ import { PostCardComponent } from '../../shared/components/post-card/post-card.c
               [isSaving]="savingUrls().has(post.url)"
               (saveToMyClips)="onSaveToMyClips($event)"
               (sharePost)="onSharePost($event)"
+              (tagClick)="onCardTagClick($event)"
               (openSavers)="onOpenSavers($event)" />
           }
         </div>
@@ -161,23 +165,52 @@ export class ProfilePageComponent implements OnInit, OnDestroy {
   readonly loading = signal<boolean>(true);
   readonly notFound = signal<boolean>(false);
   readonly activeFilter = signal<FilterValue>('ALL');
+  readonly activeTag = signal<TagFilterValue>('ALL');
   readonly searchQuery = signal<string>('');
   readonly savingUrls = signal<Set<string>>(new Set());
   readonly mySavedUrls = signal<Set<string>>(new Set());
 
   private sub?: Subscription;
 
+  readonly profileTagOptions = computed<TagFilterOption[]>(() => {
+    const counts = new Map<string, number>();
+    for (const post of this.profilePosts()) {
+      const postTags = post.tags && post.tags.length > 0 ? post.tags : [DEFAULT_TAG_NAME];
+      for (const t of postTags) {
+        counts.set(t, (counts.get(t) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .map(([name, count]) => ({
+        name,
+        count,
+        isDefault: name === DEFAULT_TAG_NAME
+      }))
+      .sort((a, b) => {
+        const rankA = a.isDefault || a.name === DEFAULT_TAG_NAME ? 0 : a.name === PRIVATE_TAG_NAME ? 1 : 2;
+        const rankB = b.isDefault || b.name === DEFAULT_TAG_NAME ? 0 : b.name === PRIVATE_TAG_NAME ? 1 : 2;
+        if (rankA !== rankB) return rankA - rankB;
+        return a.name.localeCompare(b.name);
+      });
+  });
+
   readonly filteredPosts = computed(() => {
     const filter = this.activeFilter();
+    const tagFilter = this.activeTag();
     const query = this.searchQuery().toLowerCase().trim();
+    const cleanQuery = query.startsWith('#') ? query.slice(1) : query;
+
     return this.profilePosts().filter((post) => {
+      const postTags = post.tags && post.tags.length > 0 ? post.tags : [DEFAULT_TAG_NAME];
       const matchesFilter = filter === 'ALL' || post.platform === filter;
+      const matchesTag = tagFilter === 'ALL' || postTags.includes(tagFilter);
       const matchesSearch =
         !query ||
         post.title.toLowerCase().includes(query) ||
         (post.author && post.author.toLowerCase().includes(query)) ||
-        (post.description && post.description.toLowerCase().includes(query));
-      return matchesFilter && matchesSearch;
+        (post.description && post.description.toLowerCase().includes(query)) ||
+        (cleanQuery && postTags.some((t) => t.toLowerCase().includes(cleanQuery)));
+      return matchesFilter && matchesTag && matchesSearch;
     });
   });
 
@@ -287,5 +320,9 @@ export class ProfilePageComponent implements OnInit, OnDestroy {
       savedByUsers: post.savedByUsers,
       savedCount: post.savedCount
     });
+  }
+
+  onCardTagClick(tagName: string): void {
+    this.activeTag.update((current) => (current === tagName ? 'ALL' : tagName));
   }
 }

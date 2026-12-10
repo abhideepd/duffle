@@ -13,7 +13,7 @@ import { HeaderComponent } from '../header/header.component';
   `
 })
 export class PageLayoutComponent {
-  @Input() mode: 'home' | 'profile' | 'install' = 'home';
+  @Input() mode: 'home' | 'profile' | 'install' | 'settings' = 'home';
   @Input() containerClass = 'main-container';
   @Output() readonly logout = new EventEmitter<void>();
 }

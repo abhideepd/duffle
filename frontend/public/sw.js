@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rel8-angular-v1';
+const CACHE_NAME = 'rel8-angular-v3';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

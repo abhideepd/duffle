@@ -69,7 +69,19 @@ import { BrandLogoComponent } from '../brand-logo/brand-logo.component';
                 <span class="status-dot"></span> Offline Mode (Cached 50 Posts)
               </div>
             }
-          } @else if (mode === 'profile') {
+
+            <a
+              routerLink="/settings"
+              id="settingsHeaderBtn"
+              class="theme-toggle-btn settings-header-btn"
+              title="Settings &amp; Configuration"
+              aria-label="Open settings and configuration">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </a>
+          } @else if (mode === 'profile' || mode === 'settings') {
             <a routerLink="/" class="back-to-app-btn">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <polyline points="15 18 9 12 15 6"></polyline>
@@ -111,7 +123,7 @@ import { BrandLogoComponent } from '../brand-logo/brand-logo.component';
   `
 })
 export class HeaderComponent {
-  @Input() mode: 'home' | 'profile' | 'install' = 'home';
+  @Input() mode: 'home' | 'profile' | 'install' | 'settings' = 'home';
   @Output() readonly logout = new EventEmitter<void>();
 
   readonly auth = inject(AuthService);

@@ -3,6 +3,7 @@ package com.duffle.post;
 import com.duffle.post.dto.CreatePostRequest;
 import com.duffle.post.dto.ParsePreviewResponse;
 import com.duffle.post.dto.PostResponse;
+import com.duffle.post.dto.UpdatePostTagsRequest;
 import com.duffle.post.dto.UserProfileResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -45,18 +46,42 @@ public class PostController {
                     "error", e.getMessage(),
                     "existingPostId", e.getExistingPostId()
             ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 
     @GetMapping
-    public ResponseEntity<List<PostResponse>> getPosts(HttpServletRequest httpServletRequest) {
+    public ResponseEntity<List<PostResponse>> getPosts(
+            @RequestParam(required = false) String tag,
+            HttpServletRequest httpServletRequest) {
         Long userId = (Long) httpServletRequest.getAttribute("currentUserId");
-        // log.debug("Received request to fetch posts for userId={}", userId);
-        log.info("Received request to fetch posts for userId={}", userId);
+        log.info("Received request to fetch posts for userId={} tag={}", userId, tag);
 
-        List<PostResponse> posts = postService.getUserPosts(userId);
+        List<PostResponse> posts = postService.getUserPosts(userId, tag);
         log.info("Fetched {} posts for userId={}", posts.size(), userId);
         return ResponseEntity.ok(posts);
+    }
+
+    @PutMapping("/{id}/tags")
+    public ResponseEntity<?> updatePostTags(
+            @PathVariable Long id,
+            @RequestBody(required = false) UpdatePostTagsRequest request,
+            HttpServletRequest httpServletRequest) {
+        Long userId = (Long) httpServletRequest.getAttribute("currentUserId");
+        List<String> tags = request != null ? request.getTags() : null;
+        log.info("Updating tags on postId={} for userId={}: {}", id, userId, tags);
+
+        try {
+            PostResponse updated = postService.updatePostTags(userId, id, tags);
+            return ResponseEntity.ok(updated);
+        } catch (NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     @GetMapping("/feed")

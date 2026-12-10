@@ -28,6 +28,20 @@ export const PLATFORM_FILTERS: readonly PlatformFilterOption[] = [
   { value: 'OTHER', label: 'Others', dotClass: 'other' }
 ];
 
+export const DEFAULT_TAG_NAME = 'general';
+export const PRIVATE_TAG_NAME = 'private';
+
+export type TagFilterValue = 'ALL' | string;
+
+export interface TagItem {
+  id: number;
+  name: string;
+  isDefault: boolean;
+  isSystem?: boolean;
+  postCount: number;
+  createdAt?: string;
+}
+
 export interface PostItem {
   id: number;
   userId: number;
@@ -44,6 +58,7 @@ export interface PostItem {
   savedCount?: number;
   savedByCurrentUser?: boolean;
   trending?: boolean;
+  tags?: string[];
 }
 
 export interface ParsePreview {

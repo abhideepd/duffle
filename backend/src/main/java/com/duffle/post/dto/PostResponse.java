@@ -2,8 +2,12 @@ package com.duffle.post.dto;
 
 import com.duffle.post.Platform;
 import com.duffle.post.Post;
+import com.duffle.tag.Tag;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class PostResponse {
 
@@ -22,6 +26,7 @@ public class PostResponse {
     private int savedCount = 1;
     private boolean savedByCurrentUser = false;
     private boolean isTrending = false;
+    private List<String> tags = new ArrayList<>();
 
     public PostResponse() {}
 
@@ -50,6 +55,19 @@ public class PostResponse {
         this.thumbnailUrl = post.getThumbnailUrl();
         this.contentHtml = post.getContentHtml();
         this.createdAt = post.getCreatedAt();
+        if (post.getTags() != null && !post.getTags().isEmpty()) {
+            this.tags = post.getTags().stream()
+                    .map(Tag::getName)
+                    .sorted((a, b) -> {
+                        int rankA = Tag.DEFAULT_TAG_NAME.equals(a) ? 0 : (Tag.PRIVATE_TAG_NAME.equals(a) ? 1 : 2);
+                        int rankB = Tag.DEFAULT_TAG_NAME.equals(b) ? 0 : (Tag.PRIVATE_TAG_NAME.equals(b) ? 1 : 2);
+                        if (rankA != rankB) return Integer.compare(rankA, rankB);
+                        return a.compareToIgnoreCase(b);
+                    })
+                    .collect(Collectors.toList());
+        } else {
+            this.tags = new ArrayList<>(List.of(Tag.DEFAULT_TAG_NAME));
+        }
     }
 
     public Long getId() {
@@ -133,5 +151,15 @@ public class PostResponse {
 
     public void setTrending(boolean trending) {
         isTrending = trending;
+    }
+
+    public List<String> getTags() {
+        return tags;
+    }
+
+    public void setTags(List<String> tags) {
+        this.tags = tags != null && !tags.isEmpty()
+                ? tags
+                : new ArrayList<>(List.of(Tag.DEFAULT_TAG_NAME));
     }
 }

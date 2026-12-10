@@ -27,6 +27,9 @@ public class WebConfig implements WebMvcConfigurer {
     public void addViewControllers(org.springframework.web.servlet.config.annotation.ViewControllerRegistry registry) {
         registry.addViewController("/install").setViewName("forward:/index.html");
         registry.addViewController("/install.html").setViewName("forward:/index.html");
+        registry.addViewController("/settings").setViewName("forward:/index.html");
+        registry.addViewController("/settings.html").setViewName("forward:/index.html");
+        registry.addViewController("/config").setViewName("forward:/index.html");
         registry.addViewController("/profile").setViewName("forward:/index.html");
         registry.addViewController("/profile.html").setViewName("forward:/index.html");
         registry.addViewController("/profile/{username:[^\\.]+}").setViewName("forward:/index.html");

@@ -3,6 +3,7 @@ package com.duffle.auth;
 import com.duffle.auth.dto.AuthResponse;
 import com.duffle.mail.EmailService;
 import com.duffle.security.JwtUtil;
+import com.duffle.tag.TagService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -19,12 +20,18 @@ public class AuthService {
     private final OtpStore otpStore;
     private final JwtUtil jwtUtil;
     private final EmailService emailService;
+    private final TagService tagService;
 
-    public AuthService(UserRepository userRepository, OtpStore otpStore, JwtUtil jwtUtil, EmailService emailService) {
+    public AuthService(UserRepository userRepository,
+                       OtpStore otpStore,
+                       JwtUtil jwtUtil,
+                       EmailService emailService,
+                       TagService tagService) {
         this.userRepository = userRepository;
         this.otpStore = otpStore;
         this.jwtUtil = jwtUtil;
         this.emailService = emailService;
+        this.tagService = tagService;
     }
 
     public Map<String, Object> requestOtp(String email) {
@@ -56,9 +63,12 @@ public class AuthService {
         User user = userRepository.findByEmail(cleanEmail)
                 .orElseGet(() -> {
                     log.info("Registering new user with email [{}]", cleanEmail);
-                    return userRepository.save(new User(cleanEmail));
+                    User savedUser = userRepository.save(new User(cleanEmail));
+                    tagService.ensureDefaultTag(savedUser.getId());
+                    return savedUser;
                 });
 
+        tagService.ensureDefaultTag(user.getId());
         log.info("Successfully authenticated user [userId={}, email={}]", user.getId(), user.getEmail());
 
         String token = jwtUtil.generateToken(user.getEmail(), user.getId());

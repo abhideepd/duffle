@@ -16,14 +16,24 @@ import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs'
 import { AuthService } from '../../core/services/auth.service';
 import { PostService } from '../../core/services/post.service';
 import { PwaService } from '../../core/services/pwa.service';
+import { SettingsService } from '../../core/services/settings.service';
+import { TagService } from '../../core/services/tag.service';
 import { ToastService } from '../../core/services/toast.service';
 import { extractUrlFromText, isValidUrl } from '../../core/utils/url.utils';
-import { FilterValue, ParsePreview } from '../../models/duffle.models';
-import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
+import {
+  DEFAULT_TAG_NAME,
+  FilterValue,
+  PRIVATE_TAG_NAME,
+  ParsePreview,
+  PostItem,
+  TagFilterValue
+} from '../../models/duffle.models';
+import { FilterBarComponent, TagFilterOption } from '../../shared/components/filter-bar/filter-bar.component';
 import { PageLayoutComponent } from '../../shared/components/page-layout/page-layout.component';
 import { PostCardComponent } from '../../shared/components/post-card/post-card.component';
 import { PwaInstallModalComponent } from '../../shared/components/pwa-install-modal/pwa-install-modal.component';
 import { ShareTargetModalComponent } from '../../shared/components/share-target-modal/share-target-modal.component';
+import { TagDialogComponent, TagDialogMode } from '../../shared/components/tag-dialog/tag-dialog.component';
 import { AuthComponent } from '../auth/auth.component';
 import { DiscoverFeedComponent } from '../discover/discover-feed.component';
 
@@ -38,7 +48,8 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
     PostCardComponent,
     DiscoverFeedComponent,
     ShareTargetModalComponent,
-    PwaInstallModalComponent
+    PwaInstallModalComponent,
+    TagDialogComponent
   ],
   template: `
     <app-page-layout mode="home" (logout)="onLogout()">
@@ -142,6 +153,66 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                         <span>{{ savingPost() ? 'Saving...' : 'Save Post' }}</span>
                       </button>
                     </div>
+
+                    <fieldset class="clip-tags-fieldset">
+                      <legend class="clip-tags-legend">
+                        <span>Tags for this clip</span>
+                        <span class="clip-tags-hint">
+                          @if (selectedSaveTags().includes(privateTagName)) {
+                            (🔒 hidden from Discover Feed)
+                          } @else if (selectedSaveTags().length === 0) {
+                            (defaults to #{{ settings.defaultTag() }})
+                          } @else {
+                            ({{ selectedSaveTags().length }} selected)
+                          }
+                        </span>
+                      </legend>
+
+                      <div class="clip-tags-controls">
+                        <div class="clip-tags-chips" role="group" aria-label="Select tags for new clip">
+                          @for (tagName of saveTagOptions(); track tagName) {
+                            <button
+                              type="button"
+                              class="tag-pill tag-pill--selectable"
+                              [class.default-tag]="tagName === defaultTagName"
+                              [class.private-tag]="tagName === privateTagName"
+                              [class.active]="selectedSaveTags().includes(tagName)"
+                              [attr.aria-pressed]="selectedSaveTags().includes(tagName)"
+                              [title]="tagName === privateTagName ? 'Posts tagged #private will not appear in Discover Feed' : ''"
+                              (click)="toggleSaveTag(tagName)">
+                              <span>{{ tagName === privateTagName ? '🔒 #' + tagName : '#' + tagName }}</span>
+                              @if (selectedSaveTags().includes(tagName)) {
+                                <span class="tag-check" aria-hidden="true">✓</span>
+                              }
+                            </button>
+                          }
+                        </div>
+
+                        <div class="clip-tag-inline-create">
+                          <label for="quickNewTagInput" class="visually-hidden">Create new tag</label>
+                          <input
+                            id="quickNewTagInput"
+                            type="text"
+                            name="quickNewTagInput"
+                            maxlength="40"
+                            autocorrect="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            [ngModel]="newTagInput()"
+                            (ngModelChange)="newTagInput.set($event)"
+                            (keydown.enter)="onInlineTagEnter($event)"
+                            placeholder="+ New tag..." />
+                          <button
+                            type="button"
+                            id="quickCreateTagBtn"
+                            class="btn-secondary clip-tag-add-btn"
+                            [disabled]="creatingTag() || !newTagInput().trim()"
+                            (click)="onCreateInlineTag()">
+                            {{ creatingTag() ? '...' : 'Add' }}
+                          </button>
+                        </div>
+                      </div>
+                    </fieldset>
                   </form>
 
                   @if (preview(); as prev) {
@@ -188,9 +259,14 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
 
                 <app-filter-bar
                   [activeFilter]="activeFilter()"
+                  [activeTag]="activeTag()"
+                  [availableTags]="filterTagOptions()"
+                  [canManageTags]="true"
                   [searchQuery]="searchQuery()"
-                  searchPlaceholder="Search saved posts..."
+                  searchPlaceholder="Search saved posts or #tags..."
                   (filterChange)="activeFilter.set($event)"
+                  (tagChange)="activeTag.set($event)"
+                  (manageTags)="openManageTags()"
                   (searchChange)="searchQuery.set($event)" />
 
                 @if (filteredPosts().length > 0) {
@@ -202,6 +278,8 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                         [currentUsername]="auth.username()"
                         [isHighlighted]="postService.highlightedPostId() === post.id"
                         (deletePost)="onDeletePost($event)"
+                        (editTags)="openEditPostTags($event)"
+                        (tagClick)="onCardTagClick($event)"
                         (openSavers)="onOpenPostSavers($event)" />
                     }
                   </div>
@@ -231,6 +309,10 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
 
     <app-share-target-modal />
     <app-pwa-install-modal />
+    <app-tag-dialog
+      [mode]="tagDialogMode()"
+      [post]="editingTagsPost()"
+      (closed)="onTagDialogClosed()" />
   `
 })
 export class HomeComponent implements OnInit, OnDestroy {
@@ -253,15 +335,25 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   readonly postService = inject(PostService);
   readonly pwa = inject(PwaService);
+  readonly settings = inject(SettingsService);
+  readonly tagService = inject(TagService);
   private readonly toast = inject(ToastService);
   private readonly ngZone = inject(NgZone);
 
+  readonly defaultTagName = DEFAULT_TAG_NAME;
+  readonly privateTagName = PRIVATE_TAG_NAME;
   readonly currentView = signal<'clips' | 'discover'>('clips');
   readonly activeFilter = signal<FilterValue>('ALL');
+  readonly activeTag = signal<TagFilterValue>('ALL');
   readonly searchQuery = signal<string>('');
   readonly urlValue = signal<string>('');
   readonly preview = signal<ParsePreview | null>(null);
   readonly savingPost = signal<boolean>(false);
+  readonly selectedSaveTags = signal<string[]>([this.settings.defaultTag()]);
+  readonly newTagInput = signal<string>('');
+  readonly creatingTag = signal<boolean>(false);
+  readonly tagDialogMode = signal<TagDialogMode>('closed');
+  readonly editingTagsPost = signal<PostItem | null>(null);
   readonly isMobile = signal<boolean>(
     typeof window !== 'undefined' ? window.innerWidth <= 768 : false
   );
@@ -288,17 +380,86 @@ export class HomeComponent implements OnInit, OnDestroy {
     return this.currentView() === 'discover' ? 'translateX(-50%)' : 'translateX(0%)';
   });
 
+  readonly saveTagOptions = computed(() => {
+    const names = new Set<string>([DEFAULT_TAG_NAME, PRIVATE_TAG_NAME]);
+    for (const tag of this.tagService.tags()) {
+      names.add(tag.name);
+    }
+    for (const sel of this.selectedSaveTags()) {
+      names.add(sel);
+    }
+    return Array.from(names).sort((a, b) => {
+      const rankA = a === DEFAULT_TAG_NAME ? 0 : a === PRIVATE_TAG_NAME ? 1 : 2;
+      const rankB = b === DEFAULT_TAG_NAME ? 0 : b === PRIVATE_TAG_NAME ? 1 : 2;
+      if (rankA !== rankB) return rankA - rankB;
+      return a.localeCompare(b);
+    });
+  });
+
+  readonly filterTagOptions = computed<TagFilterOption[]>(() => {
+    const counts = new Map<string, number>();
+    for (const post of this.postService.posts()) {
+      const postTags = post.tags && post.tags.length > 0 ? post.tags : [DEFAULT_TAG_NAME];
+      for (const t of postTags) {
+        counts.set(t, (counts.get(t) ?? 0) + 1);
+      }
+    }
+
+    const byName = new Map<string, TagFilterOption>();
+    byName.set(DEFAULT_TAG_NAME, {
+      name: DEFAULT_TAG_NAME,
+      count: counts.get(DEFAULT_TAG_NAME) ?? 0,
+      isDefault: true
+    });
+    byName.set(PRIVATE_TAG_NAME, {
+      name: PRIVATE_TAG_NAME,
+      count: counts.get(PRIVATE_TAG_NAME) ?? 0,
+      isDefault: false
+    });
+
+    for (const tag of this.tagService.tags()) {
+      byName.set(tag.name, {
+        name: tag.name,
+        count: counts.get(tag.name) ?? tag.postCount ?? 0,
+        isDefault: tag.isDefault || tag.name === DEFAULT_TAG_NAME
+      });
+    }
+
+    for (const [name, count] of counts.entries()) {
+      if (!byName.has(name)) {
+        byName.set(name, {
+          name,
+          count,
+          isDefault: name === DEFAULT_TAG_NAME
+        });
+      }
+    }
+
+    return Array.from(byName.values()).sort((a, b) => {
+      const rankA = a.isDefault || a.name === DEFAULT_TAG_NAME ? 0 : a.name === PRIVATE_TAG_NAME ? 1 : 2;
+      const rankB = b.isDefault || b.name === DEFAULT_TAG_NAME ? 0 : b.name === PRIVATE_TAG_NAME ? 1 : 2;
+      if (rankA !== rankB) return rankA - rankB;
+      return a.name.localeCompare(b.name);
+    });
+  });
+
   readonly filteredPosts = computed(() => {
     const filter = this.activeFilter();
+    const tagFilter = this.activeTag();
     const query = this.searchQuery().toLowerCase().trim();
+    const cleanQuery = query.startsWith('#') ? query.slice(1) : query;
+
     return this.postService.posts().filter((post) => {
+      const postTags = post.tags && post.tags.length > 0 ? post.tags : [DEFAULT_TAG_NAME];
       const matchesFilter = filter === 'ALL' || post.platform === filter;
+      const matchesTag = tagFilter === 'ALL' || postTags.includes(tagFilter);
       const matchesSearch =
         !query ||
         post.title.toLowerCase().includes(query) ||
         (post.author && post.author.toLowerCase().includes(query)) ||
-        (post.description && post.description.toLowerCase().includes(query));
-      return matchesFilter && matchesSearch;
+        (post.description && post.description.toLowerCase().includes(query)) ||
+        (cleanQuery && postTags.some((t) => t.toLowerCase().includes(cleanQuery)));
+      return matchesFilter && matchesTag && matchesSearch;
     });
   });
 
@@ -372,7 +533,12 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   private async initDashboardData(): Promise<void> {
-    await this.postService.fetchPosts();
+    const [, , defaultTag] = await Promise.all([
+      this.postService.fetchPosts(),
+      this.tagService.fetchTags(),
+      this.settings.fetchSettings()
+    ]);
+    this.selectedSaveTags.set([defaultTag]);
 
     if (typeof sessionStorage !== 'undefined') {
       const pendingUrl = sessionStorage.getItem('duffle_pending_shared_url');
@@ -394,6 +560,11 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.postService.clearPosts();
     this.preview.set(null);
     this.urlValue.set('');
+    this.activeTag.set('ALL');
+    this.selectedSaveTags.set([DEFAULT_TAG_NAME]);
+    this.newTagInput.set('');
+    this.tagDialogMode.set('closed');
+    this.editingTagsPost.set(null);
   }
 
   switchView(viewName: 'clips' | 'discover'): void {
@@ -492,13 +663,18 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     this.savingPost.set(true);
     const payloadUrl = rawUrl && rawUrl.includes('http') ? rawUrl : url;
-    const result = await this.postService.savePost(payloadUrl);
+    const tagsToSave =
+      this.selectedSaveTags().length > 0
+        ? this.selectedSaveTags()
+        : [this.settings.defaultTag()];
+    const result = await this.postService.savePost(payloadUrl, tagsToSave);
     this.savingPost.set(false);
 
     if (result.status === 'ok') {
       this.toast.show('Post clipped & saved!', 'success');
       this.urlValue.set('');
       this.preview.set(null);
+      this.selectedSaveTags.set([this.settings.defaultTag()]);
     } else if (result.status === 'duplicate') {
       this.toast.show(result.error, 'error');
       this.urlValue.set('');
@@ -506,12 +682,79 @@ export class HomeComponent implements OnInit, OnDestroy {
       if (result.existingPostId) {
         this.switchView('clips');
         this.activeFilter.set('ALL');
+        this.activeTag.set('ALL');
         this.searchQuery.set('');
         this.postService.triggerDuplicateHighlight(result.existingPostId);
       }
     } else {
       this.toast.show(result.error, 'error');
     }
+  }
+
+  toggleSaveTag(tagName: string): void {
+    this.selectedSaveTags.update((current) =>
+      current.includes(tagName)
+        ? current.filter((t) => t !== tagName)
+        : [...current, tagName]
+    );
+  }
+
+  onInlineTagEnter(event: Event): void {
+    const kbEvent = event as KeyboardEvent;
+    if (kbEvent.isComposing) return;
+    event.preventDefault();
+    void this.onCreateInlineTag();
+  }
+
+  async onCreateInlineTag(): Promise<void> {
+    const raw = this.newTagInput().trim();
+    if (!raw || this.creatingTag()) return;
+
+    this.creatingTag.set(true);
+    const res = await this.tagService.createTag(raw);
+    this.creatingTag.set(false);
+
+    if (res.status === 'ok') {
+      this.newTagInput.set('');
+      if (!this.selectedSaveTags().includes(res.tag.name)) {
+        this.selectedSaveTags.update((list) => [...list, res.tag.name]);
+      }
+      this.toast.show(`Tag #${res.tag.name} created & selected`, 'success');
+    } else if (res.status === 'duplicate' && res.tag) {
+      this.newTagInput.set('');
+      if (!this.selectedSaveTags().includes(res.tag.name)) {
+        this.selectedSaveTags.update((list) => [...list, res.tag!.name]);
+      }
+      this.toast.show(`Selected existing tag #${res.tag.name}`, 'info');
+    } else {
+      this.toast.show(res.error || 'Could not create tag', 'error');
+    }
+  }
+
+  openEditPostTags(post: PostItem): void {
+    this.editingTagsPost.set(post);
+    this.tagDialogMode.set('edit-post');
+  }
+
+  openManageTags(): void {
+    this.editingTagsPost.set(null);
+    this.tagDialogMode.set('manage');
+  }
+
+  onTagDialogClosed(): void {
+    this.tagDialogMode.set('closed');
+    this.editingTagsPost.set(null);
+    const currentActiveTag = this.activeTag();
+    if (
+      currentActiveTag !== 'ALL' &&
+      !this.filterTagOptions().some((t) => t.name === currentActiveTag)
+    ) {
+      this.activeTag.set('ALL');
+    }
+  }
+
+  onCardTagClick(tagName: string): void {
+    this.activeTag.update((current) => (current === tagName ? 'ALL' : tagName));
   }
 
   async onDeletePost(id: number): Promise<void> {
@@ -554,6 +797,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     return Boolean(
       this.pwa.savedUsersContext() ||
       this.pwa.installModalOpen() ||
+      this.tagDialogMode() !== 'closed' ||
       !this.auth.isAuthenticated()
     );
   }

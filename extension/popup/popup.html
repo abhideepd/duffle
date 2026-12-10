@@ -51,7 +51,19 @@
 
     <!-- Main View (If authenticated) -->
     <div id="mainView" class="view hidden">
-      
+
+      <div class="pop-tags-section">
+        <div class="pop-tags-header">
+          <span>Tags</span>
+          <span class="pop-tags-hint">Defaults to #general</span>
+        </div>
+        <div id="popTagsList" class="pop-tags-list"></div>
+        <div class="pop-tag-create">
+          <input type="text" id="popNewTagInput" placeholder="+ New tag..." maxlength="40">
+          <button type="button" id="popAddTagBtn" class="btn secondary pop-add-tag-btn">Add</button>
+        </div>
+      </div>
+
       <button id="saveTabBtn" class="btn primary full-width">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>

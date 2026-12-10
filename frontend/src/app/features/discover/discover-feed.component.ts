@@ -72,6 +72,13 @@ import { PostItem } from '../../models/duffle.models';
               @if (post.author) {
                 <div class="feed-card-author feed-author-tag">via {{ post.author }}</div>
               }
+              @if (post.tags && post.tags.length > 0) {
+                <div class="card-tags-row feed-tags-row">
+                  @for (tag of post.tags; track tag) {
+                    <span class="card-tag-chip card-tag-chip--static" [class.default-tag]="tag === 'general'">#{{ tag }}</span>
+                  }
+                </div>
+              }
               @if (post.description) {
                 <p class="feed-card-desc feed-desc">{{ post.description }}</p>
               }

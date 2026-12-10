@@ -18,6 +18,7 @@ export class ThemeService {
   });
 
   readonly isLightMode = computed<boolean>(() => this.activeTheme() === 'light');
+  readonly isSystemTheme = computed<boolean>(() => this.storedTheme() === null);
 
   init(): void {
     this.applyTheme(this.activeTheme(), this.storedTheme());

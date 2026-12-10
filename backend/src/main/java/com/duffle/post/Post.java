@@ -1,7 +1,12 @@
 package com.duffle.post;
 
+import com.duffle.tag.Tag;
 import jakarta.persistence.*;
+import org.hibernate.annotations.BatchSize;
+
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "posts")
@@ -41,6 +46,15 @@ public class Post {
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "post_tags",
+        joinColumns = @JoinColumn(name = "post_id"),
+        inverseJoinColumns = @JoinColumn(name = "tag_id")
+    )
+    @BatchSize(size = 50)
+    private Set<Tag> tags = new LinkedHashSet<>();
 
     public Post() {}
 
@@ -145,6 +159,14 @@ public class Post {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Set<Tag> getTags() {
+        return tags;
+    }
+
+    public void setTags(Set<Tag> tags) {
+        this.tags = tags != null ? tags : new LinkedHashSet<>();
     }
 
     private static String sanitizeTitle(String t) {
