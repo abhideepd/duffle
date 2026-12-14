@@ -27,8 +27,7 @@ import {
   PRIVATE_TAG_NAME,
   ParsePreview,
   PostItem,
-  TagFilterValue,
-  computeDomainCounts
+  TagFilterValue
 } from '../../models/duffle.models';
 import { FilterBarComponent, TagFilterOption } from '../../shared/components/filter-bar/filter-bar.component';
 import { PageLayoutComponent } from '../../shared/components/page-layout/page-layout.component';
@@ -82,7 +81,7 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                   <polyline points="7 3 7 8 15 8"></polyline>
                 </svg>
                 <span>My Clips</span>
-                <span id="myClipsBadge" class="switch-badge">{{ postService.posts().length }}</span>
+                <span id="myClipsBadge" class="switch-badge">{{ postService.totalUserPosts() || postService.posts().length }}</span>
               </button>
 
               <button
@@ -380,14 +379,14 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                   [canManageTags]="true"
                   [searchQuery]="searchQuery()"
                   searchPlaceholder="Search saved posts or #tags..."
-                  (filterChange)="activeFilter.set($event)"
-                  (tagChange)="activeTag.set($event)"
+                  (filterChange)="onFilterChange($event)"
+                  (tagChange)="onTagChange($event)"
                   (manageTags)="openManageTags()"
-                  (searchChange)="searchQuery.set($event)" />
+                  (searchChange)="onSearchChange($event)" />
 
-                @if (filteredPosts().length > 0) {
+                @if (postService.posts().length > 0) {
                   <div id="postsGrid" class="posts-grid">
-                    @for (post of filteredPosts(); track post.id) {
+                    @for (post of postService.posts(); track post.id) {
                       <app-post-card
                         [post]="post"
                         mode="owner"
@@ -400,14 +399,14 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                         (openSavers)="onOpenPostSavers($event)" />
                     }
                   </div>
-                } @else {
+                } @else if (postService.postsInitialized() && !postService.loadingPosts()) {
                   <div id="emptyState" class="empty-state">
                     <div class="empty-icon">
                       <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                         <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                       </svg>
                     </div>
-                    @if (postService.posts().length === 0) {
+                    @if (postService.totalUserPosts() === 0 && activeFilter() === 'ALL' && activeTag() === 'ALL' && !searchQuery().trim()) {
                       <h4>No Posts Saved Yet</h4>
                       <p>Copy any link and tap <strong>Paste</strong> above, try a sample link, or set up 1-tap sharing from your apps.</p>
                       <div class="empty-actions">
@@ -432,6 +431,22 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                     }
                   </div>
                 }
+
+                @if (postService.loadingPosts() || postService.loadingMorePosts()) {
+                  <div id="clipsLoadingSpinner" class="feed-loading-spinner">
+                    <div class="feed-spinner-ring"></div>
+                    <span>{{ postService.loadingPosts() ? 'Loading your clips...' : 'Loading more clips...' }}</span>
+                  </div>
+                }
+
+                @if (!postService.hasMorePosts() && postService.postsInitialized() && postService.posts().length > 0 && !postService.loadingPosts()) {
+                  <div id="clipsEndMarker" class="feed-end-marker">
+                    <div class="feed-end-dot"></div>
+                    <span>You're all caught up!</span>
+                  </div>
+                }
+
+                <div #clipsSentinel id="clipsSentinel" class="feed-sentinel"></div>
               </div>
 
               <!-- VIEW PANEL 2: DISCOVER FEED -->
@@ -456,7 +471,9 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
 export class HomeComponent implements OnInit, OnDestroy {
   private panelMyClipsEl?: HTMLDivElement;
   private panelDiscoverEl?: HTMLDivElement;
+  private clipsSentinelEl?: HTMLDivElement;
   private panelResizeObserver?: ResizeObserver;
+  private clipsObserver?: IntersectionObserver;
 
   @ViewChild('panelMyClips')
   set panelMyClips(ref: ElementRef<HTMLDivElement> | undefined) {
@@ -468,6 +485,12 @@ export class HomeComponent implements OnInit, OnDestroy {
   set panelDiscover(ref: ElementRef<HTMLDivElement> | undefined) {
     this.panelDiscoverEl = ref?.nativeElement;
     this.setupPanelObservers();
+  }
+
+  @ViewChild('clipsSentinel')
+  set clipsSentinel(ref: ElementRef<HTMLDivElement> | undefined) {
+    this.clipsSentinelEl = ref?.nativeElement;
+    this.setupClipsObserver();
   }
 
   @ViewChild('urlInputEl') urlInputEl?: ElementRef<HTMLInputElement>;
@@ -512,7 +535,9 @@ export class HomeComponent implements OnInit, OnDestroy {
   });
 
   private readonly urlInput$ = new Subject<string>();
+  private readonly clipsSearch$ = new Subject<string>();
   private urlSub?: Subscription;
+  private clipsSearchSub?: Subscription;
   private dashboardInitialized = false;
 
   private touchStartX = 0;
@@ -547,7 +572,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   });
 
   readonly domainCounts = computed<Record<string, number>>(() =>
-    computeDomainCounts(this.postService.posts())
+    this.postService.domainCounts()
   );
 
   readonly filterTagOptions = computed<TagFilterOption[]>(() => {
@@ -574,7 +599,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     for (const tag of this.tagService.tags()) {
       byName.set(tag.name, {
         name: tag.name,
-        count: counts.get(tag.name) ?? tag.postCount ?? 0,
+        count: tag.postCount ?? counts.get(tag.name) ?? 0,
         isDefault: tag.isDefault || tag.name === DEFAULT_TAG_NAME
       });
     }
@@ -594,26 +619,6 @@ export class HomeComponent implements OnInit, OnDestroy {
       const rankB = b.isDefault || b.name === DEFAULT_TAG_NAME ? 0 : b.name === PRIVATE_TAG_NAME ? 1 : 2;
       if (rankA !== rankB) return rankA - rankB;
       return a.name.localeCompare(b.name);
-    });
-  });
-
-  readonly filteredPosts = computed(() => {
-    const filter = this.activeFilter();
-    const tagFilter = this.activeTag();
-    const query = this.searchQuery().toLowerCase().trim();
-    const cleanQuery = query.startsWith('#') ? query.slice(1) : query;
-
-    return this.postService.posts().filter((post) => {
-      const postTags = post.tags && post.tags.length > 0 ? post.tags : [DEFAULT_TAG_NAME];
-      const matchesFilter = filter === 'ALL' || post.platform === filter;
-      const matchesTag = tagFilter === 'ALL' || postTags.includes(tagFilter);
-      const matchesSearch =
-        !query ||
-        post.title.toLowerCase().includes(query) ||
-        (post.author && post.author.toLowerCase().includes(query)) ||
-        (post.description && post.description.toLowerCase().includes(query)) ||
-        (cleanQuery && postTags.some((t) => t.toLowerCase().includes(cleanQuery)));
-      return matchesFilter && matchesTag && matchesSearch;
     });
   });
 
@@ -637,11 +642,46 @@ export class HomeComponent implements OnInit, OnDestroy {
       .subscribe((raw) => {
         void this.loadPreview(raw);
       });
+
+    this.clipsSearchSub = this.clipsSearch$
+      .pipe(debounceTime(300), distinctUntilChanged())
+      .subscribe(() => {
+        void this.reloadClipsPaged();
+      });
   }
 
   ngOnDestroy(): void {
     this.urlSub?.unsubscribe();
+    this.clipsSearchSub?.unsubscribe();
     this.panelResizeObserver?.disconnect();
+    this.clipsObserver?.disconnect();
+  }
+
+  private setupClipsObserver(): void {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
+    this.clipsObserver?.disconnect();
+    if (!this.clipsSentinelEl) return;
+
+    this.clipsObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (
+            entry.isIntersecting &&
+            this.currentView() === 'clips' &&
+            this.postService.hasMorePosts() &&
+            !this.postService.loadingPosts() &&
+            !this.postService.loadingMorePosts()
+          ) {
+            this.ngZone.run(() => {
+              void this.postService.loadMorePosts();
+            });
+          }
+        }
+      },
+      { rootMargin: '300px' }
+    );
+
+    this.clipsObserver.observe(this.clipsSentinelEl);
   }
 
   private setupPanelObservers(): void {
@@ -734,7 +774,12 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   private async initDashboardData(): Promise<void> {
     const [, , defaultTag] = await Promise.all([
-      this.postService.fetchPosts(),
+      this.postService.fetchPostsPaged({
+        reset: true,
+        filter: this.activeFilter(),
+        tag: this.activeTag(),
+        search: this.searchQuery()
+      }),
       this.tagService.fetchTags(),
       this.settings.fetchSettings()
     ]);
@@ -742,7 +787,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     if (typeof localStorage !== 'undefined') {
       const onboardingDismissed = localStorage.getItem('duffle_onboarding_dismissed') === '1';
-      if (this.postService.posts().length === 0 && !onboardingDismissed) {
+      if (this.postService.totalUserPosts() === 0 && !onboardingDismissed) {
         this.showHowToSave.set(true);
       }
     }
@@ -771,7 +816,9 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.clipboardHint.set('');
     this.detectedClipboardUrl.set(null);
     this.showShareNudge.set(false);
+    this.activeFilter.set('ALL');
     this.activeTag.set('ALL');
+    this.searchQuery.set('');
     this.selectedSaveTags.set([DEFAULT_TAG_NAME]);
     this.newTagInput.set('');
     this.tagDialogMode.set('closed');
@@ -932,10 +979,38 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.urlInputEl?.nativeElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
+  onFilterChange(filter: FilterValue): void {
+    if (this.activeFilter() === filter) return;
+    this.activeFilter.set(filter);
+    void this.reloadClipsPaged();
+  }
+
+  onTagChange(tag: TagFilterValue): void {
+    if (this.activeTag() === tag) return;
+    this.activeTag.set(tag);
+    void this.reloadClipsPaged();
+  }
+
+  onSearchChange(query: string): void {
+    this.searchQuery.set(query);
+    this.clipsSearch$.next(query);
+  }
+
   resetFilters(): void {
     this.activeFilter.set('ALL');
     this.activeTag.set('ALL');
     this.searchQuery.set('');
+    void this.reloadClipsPaged();
+  }
+
+  private async reloadClipsPaged(): Promise<void> {
+    if (!this.auth.isAuthenticated()) return;
+    await this.postService.fetchPostsPaged({
+      reset: true,
+      filter: this.activeFilter(),
+      tag: this.activeTag(),
+      search: this.searchQuery()
+    });
   }
 
   onCardCopyLink(_post: PostItem): void {
@@ -1001,9 +1076,16 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.preview.set(null);
       if (result.existingPostId) {
         this.switchView('clips');
-        this.activeFilter.set('ALL');
-        this.activeTag.set('ALL');
-        this.searchQuery.set('');
+        const hadFilters =
+          this.activeFilter() !== 'ALL' ||
+          this.activeTag() !== 'ALL' ||
+          this.searchQuery().trim().length > 0;
+        if (hadFilters) {
+          this.activeFilter.set('ALL');
+          this.activeTag.set('ALL');
+          this.searchQuery.set('');
+          await this.reloadClipsPaged();
+        }
         this.postService.triggerDuplicateHighlight(result.existingPostId);
       }
     } else if (!result.authExpired) {
@@ -1081,11 +1163,13 @@ export class HomeComponent implements OnInit, OnDestroy {
       !this.filterTagOptions().some((t) => t.name === currentActiveTag)
     ) {
       this.activeTag.set('ALL');
+      void this.reloadClipsPaged();
     }
   }
 
   onCardTagClick(tagName: string): void {
     this.activeTag.update((current) => (current === tagName ? 'ALL' : tagName));
+    void this.reloadClipsPaged();
   }
 
   async onDeletePost(id: number): Promise<void> {

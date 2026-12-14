@@ -1,21 +1,28 @@
 package com.duffle.service;
 
+import com.duffle.model.Platform;
 import com.duffle.model.Post;
 import com.duffle.repository.PostRepository;
 import com.duffle.model.User;
 import com.duffle.repository.UserRepository;
 import com.duffle.service.extractor.MetadataExtractorService;
 import com.duffle.dto.CreatePostRequest;
+import com.duffle.dto.PagedPostsResponse;
 import com.duffle.dto.ParsePreviewResponse;
 import com.duffle.dto.PostResponse;
 import com.duffle.dto.UserProfileResponse;
 import com.duffle.exception.DuplicatePostException;
 import com.duffle.model.Tag;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -119,6 +126,130 @@ public class PostService {
         }
         log.info("Enriched and returning {} post(s) for userId={}", enriched.size(), userId);
         return enriched;
+    }
+
+    @Transactional(readOnly = true)
+    public PagedPostsResponse getUserPostsPaged(
+            Long userId,
+            int page,
+            int size,
+            String platformFilter,
+            String tagFilter,
+            String searchQuery) {
+        int pageSize = Math.max(1, Math.min(size, 50));
+        int pageIndex = Math.max(0, page);
+        PageRequest pageRequest = PageRequest.of(pageIndex, pageSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Platform platform = parsePlatformFilter(platformFilter);
+        String rawNormalizedTag = Tag.normalizeName(tagFilter);
+        String normalizedTag = ("all".equals(rawNormalizedTag) || rawNormalizedTag.isEmpty()) ? null : rawNormalizedTag;
+        boolean includeUntagged = Tag.DEFAULT_TAG_NAME.equals(normalizedTag);
+
+        String trimmedSearch = searchQuery != null ? searchQuery.trim().toLowerCase() : "";
+        String search = trimmedSearch.isEmpty() ? null : trimmedSearch;
+        String cleanTagSearch = trimmedSearch.startsWith("#") ? trimmedSearch.substring(1).trim() : trimmedSearch;
+        String tagSearch = cleanTagSearch.isEmpty() ? null : cleanTagSearch;
+
+        Specification<Post> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.equal(root.get("userId"), userId));
+
+            if (platform != null) {
+                predicates.add(cb.equal(root.get("platform"), platform));
+            }
+
+            if (normalizedTag != null) {
+                Subquery<Long> tagSubquery = query.subquery(Long.class);
+                Root<Post> subRoot = tagSubquery.from(Post.class);
+                Join<Post, Tag> subTags = subRoot.join("tags");
+                tagSubquery.select(subRoot.get("id")).where(
+                        cb.equal(subRoot.get("id"), root.get("id")),
+                        cb.equal(cb.lower(subTags.get("name")), normalizedTag)
+                );
+                Predicate hasTag = cb.exists(tagSubquery);
+                if (includeUntagged) {
+                    predicates.add(cb.or(hasTag, cb.isEmpty(root.get("tags"))));
+                } else {
+                    predicates.add(hasTag);
+                }
+            }
+
+            if (search != null) {
+                String pattern = "%" + search + "%";
+                List<Predicate> searchOr = new ArrayList<>();
+                searchOr.add(cb.like(cb.lower(root.get("title")), pattern));
+                searchOr.add(cb.and(
+                        cb.isNotNull(root.get("author")),
+                        cb.like(cb.lower(root.get("author")), pattern)
+                ));
+                searchOr.add(cb.and(
+                        cb.isNotNull(root.get("description")),
+                        cb.like(cb.lower(root.get("description")), pattern)
+                ));
+                if (tagSearch != null) {
+                    String tagPattern = "%" + tagSearch + "%";
+                    Subquery<Long> tagSearchSub = query.subquery(Long.class);
+                    Root<Post> subRoot = tagSearchSub.from(Post.class);
+                    Join<Post, Tag> subTags = subRoot.join("tags");
+                    tagSearchSub.select(subRoot.get("id")).where(
+                            cb.equal(subRoot.get("id"), root.get("id")),
+                            cb.like(cb.lower(subTags.get("name")), tagPattern)
+                    );
+                    searchOr.add(cb.exists(tagSearchSub));
+                }
+                predicates.add(cb.or(searchOr.toArray(new Predicate[0])));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<Post> postPage = postRepository.findAll(spec, pageRequest);
+
+        List<PostResponse> enriched = enrichPosts(postPage.getContent(), userId);
+        Map<String, Long> domainCounts = buildDomainCounts(userId);
+        long totalUserPosts = domainCounts.getOrDefault("ALL", 0L);
+
+        log.info("Returning paged posts for userId={} page={} size={} count={} total={} hasMore={}",
+                userId, pageIndex, pageSize, enriched.size(), postPage.getTotalElements(), postPage.hasNext());
+
+        return new PagedPostsResponse(
+                enriched,
+                pageIndex,
+                pageSize,
+                postPage.getTotalElements(),
+                totalUserPosts,
+                postPage.hasNext(),
+                domainCounts
+        );
+    }
+
+    private Platform parsePlatformFilter(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String upper = raw.trim().toUpperCase();
+        if ("ALL".equals(upper)) {
+            return null;
+        }
+        try {
+            return Platform.valueOf(upper);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private Map<String, Long> buildDomainCounts(Long userId) {
+        Map<String, Long> counts = new LinkedHashMap<>();
+        long total = 0L;
+        for (Object[] row : postRepository.countPostsByPlatformForUser(userId)) {
+            if (row != null && row.length >= 2 && row[0] instanceof Platform platform && row[1] instanceof Number cnt) {
+                long count = cnt.longValue();
+                counts.put(platform.name(), count);
+                total += count;
+            }
+        }
+        counts.put("ALL", total);
+        return counts;
     }
 
     @Transactional

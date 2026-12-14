@@ -3,6 +3,7 @@ package com.duffle.controller;
 import com.duffle.exception.DuplicatePostException;
 import com.duffle.service.PostService;
 import com.duffle.dto.CreatePostRequest;
+import com.duffle.dto.PagedPostsResponse;
 import com.duffle.dto.ParsePreviewResponse;
 import com.duffle.dto.PostResponse;
 import com.duffle.dto.UpdatePostTagsRequest;
@@ -63,6 +64,21 @@ public class PostController {
         List<PostResponse> posts = postService.getUserPosts(userId, tag);
         log.info("Fetched {} posts for userId={}", posts.size(), userId);
         return ResponseEntity.ok(posts);
+    }
+
+    @GetMapping("/paged")
+    public ResponseEntity<PagedPostsResponse> getPostsPaged(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size,
+            @RequestParam(required = false) String platform,
+            @RequestParam(required = false) String tag,
+            @RequestParam(required = false) String q,
+            HttpServletRequest httpServletRequest) {
+        Long userId = (Long) httpServletRequest.getAttribute("currentUserId");
+        log.info("Received request for paged posts userId={} page={} size={} platform={} tag={} q={}",
+                userId, page, size, platform, tag, q);
+
+        return ResponseEntity.ok(postService.getUserPostsPaged(userId, page, size, platform, tag, q));
     }
 
     @PutMapping("/{id}/tags")

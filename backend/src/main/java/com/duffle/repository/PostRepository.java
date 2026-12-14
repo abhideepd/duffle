@@ -1,16 +1,18 @@
 package com.duffle.repository;
 
+import com.duffle.model.Platform;
 import com.duffle.model.Post;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface PostRepository extends JpaRepository<Post, Long> {
+public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificationExecutor<Post> {
     List<Post> findByUserIdOrderByCreatedAtDesc(Long userId);
 
     @Query("SELECT DISTINCT p FROM Post p LEFT JOIN FETCH p.tags WHERE p.userId = :userId ORDER BY p.createdAt DESC")
@@ -46,6 +48,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     @Query("SELECT COUNT(p) FROM Post p WHERE p.userId = :userId AND p.tags IS EMPTY")
     long countUntaggedPostsByUserId(@Param("userId") Long userId);
+
+    @Query("SELECT p.platform, COUNT(p) FROM Post p WHERE p.userId = :userId GROUP BY p.platform")
+    List<Object[]> countPostsByPlatformForUser(@Param("userId") Long userId);
 
     long countByUserId(Long userId);
     long countByUrl(String url);

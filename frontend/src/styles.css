@@ -4291,7 +4291,17 @@ input[aria-invalid='true'] {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.gallery-controls--unified .search-box {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 380px;
+}
+
+.gallery-controls--unified .search-box input {
+  width: 100%;
 }
 
 .filter-bar-actions {
@@ -4299,14 +4309,14 @@ input[aria-invalid='true'] {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .filter-trigger-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+  margin-inline-start: auto;
   padding: 9px 16px;
   min-block-size: 40px;
   background: var(--bg-card);
@@ -4692,11 +4702,7 @@ dialog.filter-dialog::backdrop {
 
 @media (max-width: 640px) {
   .gallery-controls--unified .search-box {
-    width: 100%;
-  }
-
-  .gallery-controls--unified .search-box input {
-    width: 100%;
+    max-width: none;
   }
 
   dialog.filter-dialog {

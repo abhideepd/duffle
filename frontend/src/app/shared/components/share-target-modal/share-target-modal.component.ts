@@ -564,7 +564,7 @@ export class ShareTargetModalComponent implements OnInit {
     this.state.set('hidden');
     this.clearQueryParams();
     if (this.auth.isAuthenticated()) {
-      void this.postService.fetchPosts();
+      void this.postService.fetchPostsPaged({ reset: true });
       void this.tagService.fetchTags();
     }
   }

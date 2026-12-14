@@ -326,7 +326,7 @@ export class SettingsPageComponent implements OnInit {
 
     if (deleted) {
       await Promise.all([
-        this.postService.fetchPosts(),
+        this.postService.fetchPostsPaged({ reset: true }),
         this.tagService.fetchTags()
       ]);
     }

@@ -26,24 +26,40 @@ type FilterCategory = 'domain' | 'tags';
   template: `
     <search class="gallery-controls-search">
       <div class="gallery-controls gallery-controls--unified">
-        <div class="filter-bar-actions">
-          <button
-            type="button"
-            [id]="filterBtnId"
-            class="filter-trigger-btn"
-            [class.has-active]="activeFilterCount() > 0"
-            (click)="openModal()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <line x1="4" y1="6" x2="20" y2="6"></line>
-              <line x1="7" y1="12" x2="17" y2="12"></line>
-              <line x1="10" y1="18" x2="14" y2="18"></line>
-            </svg>
-            <span>Filters</span>
-            @if (activeFilterCount() > 0) {
-              <span class="filter-count-badge">{{ activeFilterCount() }}</span>
-            }
-          </button>
+        <div class="search-box">
+          <label [for]="searchInputId" class="visually-hidden">{{ searchPlaceholder }}</label>
+          <input
+            [id]="searchInputId"
+            type="search"
+            name="searchQuery"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            [value]="searchQuery"
+            [placeholder]="searchPlaceholder"
+            (input)="onSearchInput($event)" />
+        </div>
 
+        <button
+          type="button"
+          [id]="filterBtnId"
+          class="filter-trigger-btn"
+          [class.has-active]="activeFilterCount() > 0"
+          (click)="openModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+            <line x1="10" y1="18" x2="14" y2="18"></line>
+          </svg>
+          <span>Filters</span>
+          @if (activeFilterCount() > 0) {
+            <span class="filter-count-badge">{{ activeFilterCount() }}</span>
+          }
+        </button>
+      </div>
+
+      @if (activeFilter !== 'ALL' || activeTag !== 'ALL') {
+        <div class="filter-bar-actions">
           @if (activeFilter !== 'ALL') {
             <button
               type="button"
@@ -75,21 +91,7 @@ type FilterCategory = 'domain' | 'tags';
             </button>
           }
         </div>
-
-        <div class="search-box">
-          <label [for]="searchInputId" class="visually-hidden">{{ searchPlaceholder }}</label>
-          <input
-            [id]="searchInputId"
-            type="search"
-            name="searchQuery"
-            autocorrect="off"
-            autocapitalize="none"
-            spellcheck="false"
-            [value]="searchQuery"
-            [placeholder]="searchPlaceholder"
-            (input)="onSearchInput($event)" />
-        </div>
-      </div>
+      }
 
       <dialog
         #filterDialogEl

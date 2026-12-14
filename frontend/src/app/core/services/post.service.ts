@@ -1,7 +1,17 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { DEFAULT_TAG_NAME, ParsePreview, PostItem, PostSaver, UserProfile } from '../../models/duffle.models';
+import {
+  DEFAULT_TAG_NAME,
+  FilterValue,
+  PagedPostsResponse,
+  ParsePreview,
+  PostItem,
+  PostSaver,
+  TagFilterValue,
+  UserProfile,
+  computeDomainCounts
+} from '../../models/duffle.models';
 import { isAuthHttpFailure } from '../interceptors/auth.interceptor';
 import { getApiBase } from '../utils/url.utils';
 import { AuthService } from './auth.service';
@@ -28,8 +38,22 @@ export class PostService {
   private readonly apiBase = getApiBase();
 
   readonly posts = signal<PostItem[]>([]);
+  readonly totalUserPosts = signal<number>(0);
+  readonly totalFilteredPosts = signal<number>(0);
+  readonly domainCounts = signal<Record<string, number>>({ ALL: 0 });
+  readonly loadingPosts = signal<boolean>(false);
+  readonly loadingMorePosts = signal<boolean>(false);
+  readonly hasMorePosts = signal<boolean>(false);
+  readonly postsInitialized = signal<boolean>(false);
   readonly isOffline = signal<boolean>(typeof navigator !== 'undefined' ? !navigator.onLine : false);
   readonly highlightedPostId = signal<number | null>(null);
+
+  private currentPage = 0;
+  private readonly pageSize = 12;
+  private activeQueryFilter: FilterValue = 'ALL';
+  private activeQueryTag: TagFilterValue = 'ALL';
+  private activeQuerySearch = '';
+  private fetchSeq = 0;
 
   constructor() {
     effect(() => {
@@ -43,7 +67,12 @@ export class PostService {
         this.isOffline.set(false);
         this.toast.show('Back online! Syncing latest posts...', 'success');
         if (this.auth.isAuthenticated()) {
-          void this.fetchPosts();
+          void this.fetchPostsPaged({
+            reset: true,
+            filter: this.activeQueryFilter,
+            tag: this.activeQueryTag,
+            search: this.activeQuerySearch
+          });
           void this.tagService.fetchTags();
           void this.settings.fetchSettings();
         }
@@ -65,9 +94,125 @@ export class PostService {
   }
 
   clearPosts(): void {
+    this.fetchSeq++;
     this.posts.set([]);
+    this.totalUserPosts.set(0);
+    this.totalFilteredPosts.set(0);
+    this.domainCounts.set({ ALL: 0 });
+    this.currentPage = 0;
+    this.loadingPosts.set(false);
+    this.loadingMorePosts.set(false);
+    this.hasMorePosts.set(false);
+    this.postsInitialized.set(false);
     this.tagService.clearTags();
     this.settings.clearSettings();
+  }
+
+  async fetchPostsPaged(options?: {
+    reset?: boolean;
+    filter?: FilterValue;
+    tag?: TagFilterValue;
+    search?: string;
+    size?: number;
+  }): Promise<void> {
+    const reset = options?.reset ?? true;
+    if (options?.filter !== undefined) this.activeQueryFilter = options.filter;
+    if (options?.tag !== undefined) this.activeQueryTag = options.tag;
+    if (options?.search !== undefined) this.activeQuerySearch = options.search;
+
+    if (!reset && (this.loadingPosts() || this.loadingMorePosts() || !this.hasMorePosts())) {
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      await this.loadOfflinePosts(this.activeQueryFilter, this.activeQueryTag, this.activeQuerySearch);
+      return;
+    }
+
+    const requestSeq = reset ? ++this.fetchSeq : this.fetchSeq;
+    const pageToFetch = reset ? 0 : this.currentPage;
+    const size = options?.size ?? this.pageSize;
+
+    if (reset) {
+      this.loadingPosts.set(true);
+      this.hasMorePosts.set(true);
+    } else {
+      this.loadingMorePosts.set(true);
+    }
+
+    let params = new HttpParams()
+      .set('page', String(pageToFetch))
+      .set('size', String(size));
+    if (this.activeQueryFilter !== 'ALL') {
+      params = params.set('platform', this.activeQueryFilter);
+    }
+    if (this.activeQueryTag !== 'ALL') {
+      params = params.set('tag', this.activeQueryTag);
+    }
+    const trimmedSearch = this.activeQuerySearch.trim();
+    if (trimmedSearch) {
+      params = params.set('q', trimmedSearch);
+    }
+
+    try {
+      const res = await firstValueFrom(
+        this.http.get<PagedPostsResponse>(`${this.apiBase}/posts/paged`, { params })
+      );
+
+      if (requestSeq !== this.fetchSeq) return;
+
+      const items = res.items ?? [];
+      if (reset) {
+        this.posts.set(items);
+        this.currentPage = 1;
+      } else {
+        this.posts.update((existing) => {
+          const seen = new Set(existing.map((p) => p.id));
+          const uniqueNew = items.filter((p) => !seen.has(p.id));
+          return [...existing, ...uniqueNew];
+        });
+        this.currentPage = pageToFetch + 1;
+      }
+
+      this.hasMorePosts.set(Boolean(res.hasMore));
+      this.totalFilteredPosts.set(res.totalElements ?? items.length);
+      this.totalUserPosts.set(res.totalUserPosts ?? res.totalElements ?? items.length);
+      if (res.domainCounts) {
+        this.domainCounts.set(res.domainCounts);
+      }
+      this.postsInitialized.set(true);
+
+      const isUnfilteredFirstPage =
+        pageToFetch === 0 &&
+        this.activeQueryFilter === 'ALL' &&
+        this.activeQueryTag === 'ALL' &&
+        !trimmedSearch;
+      if (isUnfilteredFirstPage) {
+        void this.db.savePostsToCache(items);
+      }
+    } catch (err) {
+      if (requestSeq !== this.fetchSeq) return;
+      if (isAuthHttpFailure(err)) {
+        this.auth.handleSessionExpired();
+        this.clearPosts();
+        return;
+      }
+      console.warn('[Posts] Paged API error, falling back to local cache:', err);
+      if (reset) {
+        await this.loadOfflinePosts(this.activeQueryFilter, this.activeQueryTag, this.activeQuerySearch);
+      } else {
+        this.hasMorePosts.set(false);
+      }
+    } finally {
+      if (requestSeq === this.fetchSeq) {
+        this.loadingPosts.set(false);
+        this.loadingMorePosts.set(false);
+      }
+    }
+  }
+
+  async loadMorePosts(): Promise<void> {
+    await this.fetchPostsPaged({ reset: false });
   }
 
   async fetchPosts(): Promise<void> {
@@ -79,6 +224,11 @@ export class PostService {
     try {
       const data = await firstValueFrom(this.http.get<PostItem[]>(`${this.apiBase}/posts`));
       this.posts.set(data);
+      this.totalUserPosts.set(data.length);
+      this.totalFilteredPosts.set(data.length);
+      this.domainCounts.set(computeDomainCounts(data));
+      this.hasMorePosts.set(false);
+      this.postsInitialized.set(true);
       void this.db.savePostsToCache(data);
     } catch (err) {
       if (isAuthHttpFailure(err)) {
@@ -91,9 +241,21 @@ export class PostService {
     }
   }
 
-  async loadOfflinePosts(): Promise<void> {
+  async loadOfflinePosts(
+    filter: FilterValue = 'ALL',
+    tag: TagFilterValue = 'ALL',
+    search = ''
+  ): Promise<void> {
     const cached = await this.db.getCachedPosts();
-    this.posts.set(cached);
+    this.totalUserPosts.set(cached.length);
+    this.domainCounts.set(computeDomainCounts(cached));
+
+    const filtered = cached.filter((post) => this.matchesQuery(post, filter, tag, search));
+
+    this.posts.set(filtered);
+    this.totalFilteredPosts.set(filtered.length);
+    this.hasMorePosts.set(false);
+    this.postsInitialized.set(true);
   }
 
   async parsePreview(url: string): Promise<ParsePreview | null> {
@@ -122,7 +284,16 @@ export class PostService {
       const post = await firstValueFrom(
         this.http.post<PostItem>(`${this.apiBase}/posts`, { url, tags: payloadTags })
       );
-      this.posts.update((list) => [post, ...list]);
+      this.totalUserPosts.update((c) => c + 1);
+      this.domainCounts.update((counts) => ({
+        ...counts,
+        ALL: (counts['ALL'] ?? 0) + 1,
+        [post.platform]: (counts[post.platform] ?? 0) + 1
+      }));
+      if (this.matchesActiveQuery(post)) {
+        this.posts.update((list) => [post, ...list]);
+        this.totalFilteredPosts.update((c) => c + 1);
+      }
       void this.db.saveSinglePostToCache(post);
       void this.tagService.fetchTags();
       return { status: 'ok', post };
@@ -189,9 +360,19 @@ export class PostService {
   }
 
   async deletePost(id: number): Promise<boolean> {
+    const removed = this.posts().find((p) => p.id === id);
     try {
       await firstValueFrom(this.http.delete(`${this.apiBase}/posts/${id}`));
       this.posts.update((list) => list.filter((p) => p.id !== id));
+      this.totalUserPosts.update((c) => Math.max(0, c - 1));
+      this.totalFilteredPosts.update((c) => Math.max(0, c - 1));
+      if (removed) {
+        this.domainCounts.update((counts) => ({
+          ...counts,
+          ALL: Math.max(0, (counts['ALL'] ?? 0) - 1),
+          [removed.platform]: Math.max(0, (counts[removed.platform] ?? 0) - 1)
+        }));
+      }
       void this.db.deletePostFromCache(id);
       void this.tagService.fetchTags();
       this.toast.show('Post deleted', 'success');
@@ -202,6 +383,34 @@ export class PostService {
       }
       return false;
     }
+  }
+
+  private matchesActiveQuery(post: PostItem): boolean {
+    return this.matchesQuery(post, this.activeQueryFilter, this.activeQueryTag, this.activeQuerySearch);
+  }
+
+  private matchesQuery(
+    post: PostItem,
+    filter: FilterValue,
+    tag: TagFilterValue,
+    search: string
+  ): boolean {
+    const postTags = post.tags && post.tags.length > 0 ? post.tags : [DEFAULT_TAG_NAME];
+    if (filter !== 'ALL' && post.platform !== filter) {
+      return false;
+    }
+    if (tag !== 'ALL' && !postTags.includes(tag)) {
+      return false;
+    }
+    const query = search.toLowerCase().trim();
+    if (!query) return true;
+    const cleanQuery = query.startsWith('#') ? query.slice(1) : query;
+    return (
+      post.title.toLowerCase().includes(query) ||
+      Boolean(post.author && post.author.toLowerCase().includes(query)) ||
+      Boolean(post.description && post.description.toLowerCase().includes(query)) ||
+      Boolean(cleanQuery && postTags.some((t) => t.toLowerCase().includes(cleanQuery)))
+    );
   }
 
   async getCommunityFeed(page: number, size = 10): Promise<PostItem[]> {

@@ -111,6 +111,16 @@ export interface SavedUsersModalContext {
   savedCount?: number;
 }
 
+export interface PagedPostsResponse {
+  items: PostItem[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalUserPosts: number;
+  hasMore: boolean;
+  domainCounts: Record<string, number>;
+}
+
 export function computeDomainCounts(posts: readonly Pick<PostItem, 'platform'>[]): Record<string, number> {
   const counts: Record<string, number> = { ALL: posts.length };
   for (const post of posts) {
