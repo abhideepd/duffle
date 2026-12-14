@@ -111,3 +111,11 @@ export interface SavedUsersModalContext {
   savedCount?: number;
 }
 
+export function computeDomainCounts(posts: readonly Pick<PostItem, 'platform'>[]): Record<string, number> {
+  const counts: Record<string, number> = { ALL: posts.length };
+  for (const post of posts) {
+    counts[post.platform] = (counts[post.platform] ?? 0) + 1;
+  }
+  return counts;
+}
+

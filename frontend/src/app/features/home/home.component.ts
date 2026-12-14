@@ -27,7 +27,8 @@ import {
   PRIVATE_TAG_NAME,
   ParsePreview,
   PostItem,
-  TagFilterValue
+  TagFilterValue,
+  computeDomainCounts
 } from '../../models/duffle.models';
 import { FilterBarComponent, TagFilterOption } from '../../shared/components/filter-bar/filter-bar.component';
 import { PageLayoutComponent } from '../../shared/components/page-layout/page-layout.component';
@@ -375,6 +376,7 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
                   [activeFilter]="activeFilter()"
                   [activeTag]="activeTag()"
                   [availableTags]="filterTagOptions()"
+                  [domainCounts]="domainCounts()"
                   [canManageTags]="true"
                   [searchQuery]="searchQuery()"
                   searchPlaceholder="Search saved posts or #tags..."
@@ -543,6 +545,10 @@ export class HomeComponent implements OnInit, OnDestroy {
       return a.localeCompare(b);
     });
   });
+
+  readonly domainCounts = computed<Record<string, number>>(() =>
+    computeDomainCounts(this.postService.posts())
+  );
 
   readonly filterTagOptions = computed<TagFilterOption[]>(() => {
     const counts = new Map<string, number>();

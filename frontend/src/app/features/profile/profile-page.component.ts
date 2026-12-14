@@ -6,7 +6,7 @@ import { PostService } from '../../core/services/post.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { ToastService } from '../../core/services/toast.service';
 import { formatShortDate } from '../../core/utils/url.utils';
-import { DEFAULT_TAG_NAME, FilterValue, PRIVATE_TAG_NAME, PostItem, TagFilterValue } from '../../models/duffle.models';
+import { DEFAULT_TAG_NAME, FilterValue, PRIVATE_TAG_NAME, PostItem, TagFilterValue, computeDomainCounts } from '../../models/duffle.models';
 import { FilterBarComponent, TagFilterOption } from '../../shared/components/filter-bar/filter-bar.component';
 import { PageLayoutComponent } from '../../shared/components/page-layout/page-layout.component';
 import { PostCardComponent } from '../../shared/components/post-card/post-card.component';
@@ -120,6 +120,7 @@ import { PostCardComponent } from '../../shared/components/post-card/post-card.c
           [activeFilter]="activeFilter()"
           [activeTag]="activeTag()"
           [availableTags]="profileTagOptions()"
+          [domainCounts]="domainCounts()"
           [searchQuery]="searchQuery()"
           searchPlaceholder="Search saved links or #tags..."
           (filterChange)="activeFilter.set($event)"
@@ -181,6 +182,10 @@ export class ProfilePageComponent implements OnInit, OnDestroy {
   readonly mySavedUrls = signal<Set<string>>(new Set());
 
   private sub?: Subscription;
+
+  readonly domainCounts = computed<Record<string, number>>(() =>
+    computeDomainCounts(this.profilePosts())
+  );
 
   readonly profileTagOptions = computed<TagFilterOption[]>(() => {
     const counts = new Map<string, number>();
