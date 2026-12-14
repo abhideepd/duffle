@@ -1,7 +1,8 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { DEFAULT_TAG_NAME, ParsePreview, PostItem, PostSaver, UserProfile } from '../../models/duffle.models';
+import { isAuthHttpFailure } from '../interceptors/auth.interceptor';
 import { getApiBase } from '../utils/url.utils';
 import { AuthService } from './auth.service';
 import { IndexedDbService } from './indexed-db.service';
@@ -12,7 +13,7 @@ import { ToastService } from './toast.service';
 export type SavePostResult =
   | { status: 'ok'; post: PostItem }
   | { status: 'duplicate'; error: string; existingPostId?: number }
-  | { status: 'error'; error: string };
+  | { status: 'error'; error: string; authExpired?: boolean };
 
 @Injectable({
   providedIn: 'root'
@@ -31,6 +32,12 @@ export class PostService {
   readonly highlightedPostId = signal<number | null>(null);
 
   constructor() {
+    effect(() => {
+      if (!this.auth.isAuthenticated()) {
+        this.clearPosts();
+      }
+    });
+
     if (typeof window !== 'undefined') {
       window.addEventListener('online', () => {
         this.isOffline.set(false);
@@ -74,8 +81,8 @@ export class PostService {
       this.posts.set(data);
       void this.db.savePostsToCache(data);
     } catch (err) {
-      if (err instanceof HttpErrorResponse && err.status === 401) {
-        this.auth.logout(false);
+      if (isAuthHttpFailure(err)) {
+        this.auth.handleSessionExpired();
         this.clearPosts();
         return;
       }
@@ -120,6 +127,13 @@ export class PostService {
       void this.tagService.fetchTags();
       return { status: 'ok', post };
     } catch (err) {
+      if (isAuthHttpFailure(err)) {
+        return {
+          status: 'error',
+          authExpired: true,
+          error: 'Your session expired. Please sign in again.'
+        };
+      }
       if (err instanceof HttpErrorResponse) {
         if (err.status === 409) {
           return {
@@ -140,7 +154,7 @@ export class PostService {
   async updatePostTags(
     postId: number,
     tags: string[]
-  ): Promise<{ status: 'ok'; post: PostItem } | { status: 'error'; error: string }> {
+  ): Promise<{ status: 'ok'; post: PostItem } | { status: 'error'; error: string; authExpired?: boolean }> {
     const fallback = this.settings.defaultTag() || DEFAULT_TAG_NAME;
     if (tags.some((t) => this.tagService.hasWhitespace(this.tagService.normalizeTagName(t)))) {
       return { status: 'error', error: 'Tags cannot contain spaces' };
@@ -159,6 +173,13 @@ export class PostService {
       void this.tagService.fetchTags();
       return { status: 'ok', post: updated };
     } catch (err) {
+      if (isAuthHttpFailure(err)) {
+        return {
+          status: 'error',
+          authExpired: true,
+          error: 'Your session expired. Please sign in again.'
+        };
+      }
       const msg =
         err instanceof HttpErrorResponse && err.error?.error
           ? err.error.error
@@ -175,8 +196,10 @@ export class PostService {
       void this.tagService.fetchTags();
       this.toast.show('Post deleted', 'success');
       return true;
-    } catch {
-      this.toast.show('Failed to delete post', 'error');
+    } catch (err) {
+      if (!isAuthHttpFailure(err)) {
+        this.toast.show('Failed to delete post', 'error');
+      }
       return false;
     }
   }

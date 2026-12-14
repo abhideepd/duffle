@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { DEFAULT_TAG_NAME, PRIVATE_TAG_NAME, TagItem } from '../../models/duffle.models';
+import { isAuthHttpFailure } from '../interceptors/auth.interceptor';
 import { getApiBase } from '../utils/url.utils';
 import { IndexedDbService } from './indexed-db.service';
 import { ToastService } from './toast.service';
@@ -9,7 +10,7 @@ import { ToastService } from './toast.service';
 export type CreateTagResult =
   | { status: 'ok'; tag: TagItem }
   | { status: 'duplicate'; tag?: TagItem; error: string }
-  | { status: 'error'; error: string };
+  | { status: 'error'; error: string; authExpired?: boolean };
 
 @Injectable({
   providedIn: 'root'
@@ -51,6 +52,10 @@ export class TagService {
       this.tags.set(sorted);
       return sorted;
     } catch (err) {
+      if (isAuthHttpFailure(err)) {
+        this.clearTags();
+        return [];
+      }
       console.warn('[Tags] Failed to fetch tags from API, deriving from cache:', err);
       return this.loadOfflineTags();
     } finally {
@@ -108,6 +113,13 @@ export class TagService {
       this.upsertLocalTag(tag);
       return { status: 'ok', tag };
     } catch (err) {
+      if (isAuthHttpFailure(err)) {
+        return {
+          status: 'error',
+          authExpired: true,
+          error: 'Your session expired. Please sign in again.'
+        };
+      }
       if (err instanceof HttpErrorResponse) {
         if (err.status === 409) {
           const existing: TagItem | undefined = err.error?.tag;
@@ -136,11 +148,13 @@ export class TagService {
       this.toast.show('Tag deleted', 'success');
       return true;
     } catch (err) {
-      const msg =
-        err instanceof HttpErrorResponse && err.error?.error
-          ? err.error.error
-          : 'Failed to delete tag';
-      this.toast.show(msg, 'error');
+      if (!isAuthHttpFailure(err)) {
+        const msg =
+          err instanceof HttpErrorResponse && err.error?.error
+            ? err.error.error
+            : 'Failed to delete tag';
+        this.toast.show(msg, 'error');
+      }
       return false;
     }
   }

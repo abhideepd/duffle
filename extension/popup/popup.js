@@ -35,8 +35,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     await chrome.storage.local.get(['duffle_token', 'duffle_email', 'duffle_pending_email']);
 
   if (token) {
-    console.info(`[Duffle Extension Popup] Restored session for ${email}`);
-    showMainView(email);
+    if (isJwtExpired(token)) {
+      await handleSessionExpired();
+    } else {
+      console.info(`[Duffle Extension Popup] Restored session for ${email}`);
+      showMainView(email);
+    }
   } else if (pendingEmail) {
     console.info(`[Duffle Extension Popup] Restoring pending OTP verification for ${pendingEmail}`);
     showOtpView(pendingEmail);
@@ -184,6 +188,9 @@ async function handleSaveCurrentTab() {
       renderTagChips();
       fetchRecentPosts();
     } else {
+      if (response?.authExpired) {
+        showAuthView();
+      }
       showStatus(response?.error || 'Failed to save tab', 'error');
     }
   } catch (err) {
@@ -213,6 +220,9 @@ async function handleSaveUrl(e) {
       renderTagChips();
       fetchRecentPosts();
     } else {
+      if (response?.authExpired) {
+        showAuthView();
+      }
       showStatus(response?.error || 'Failed to save link', 'error');
     }
   } catch (err) {
@@ -228,6 +238,11 @@ async function fetchRecentPosts() {
       const res = await fetch(`${API_BASE}/posts`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+
+      if (res.status === 401 || res.status === 403) {
+        await handleSessionExpired();
+        return;
+      }
 
       if(res.ok) {
         const posts = await res.json();
@@ -265,6 +280,10 @@ async function fetchUserTags() {
       fetch(`${API_BASE}/tags`, { headers: { 'Authorization': `Bearer ${token}` } }),
       fetch(`${API_BASE}/settings`, { headers: { 'Authorization': `Bearer ${token}` } })
     ]);
+    if (tagsRes.status === 401 || tagsRes.status === 403 || settingsRes.status === 401 || settingsRes.status === 403) {
+      await handleSessionExpired();
+      return;
+    }
     if (settingsRes.ok) {
       const settingsData = await settingsRes.json();
       if (settingsData?.defaultTag === 'private' || settingsData?.defaultTag === 'general') {
@@ -336,6 +355,10 @@ async function handleCreateTag() {
         },
         body: JSON.stringify({ name: raw })
       });
+      if (res.status === 401 || res.status === 403) {
+        await handleSessionExpired();
+        return;
+      }
       const data = await res.json();
       const tagName = data?.name || data?.tag?.name || raw;
       if(!availableTags.includes(tagName)) {
@@ -350,13 +373,35 @@ async function handleCreateTag() {
 }
 }
 
-async function handleLogout() {
+async function resetPopupSession(statusText, statusType) {
   await chrome.storage.local.remove(['duffle_token', 'duffle_email', 'duffle_pending_email']);
   availableTags = ['general', 'private'];
   defaultTag = 'general';
   selectedTags = new Set(['general']);
   showAuthView();
-  showStatus('Logged out', 'success');
+  showStatus(statusText, statusType);
+}
+
+async function handleLogout() {
+  await resetPopupSession('Logged out', 'success');
+}
+
+function isJwtExpired(token) {
+  if (!token) return true;
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded));
+    return typeof payload.exp === 'number' && Date.now() >= payload.exp * 1000;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function handleSessionExpired() {
+  await resetPopupSession('Session expired. Please sign in again.', 'error');
 }
 
 function showAuthView() {

@@ -191,6 +191,35 @@ select {
   border-color: var(--border-glow);
 }
 
+.signed-out-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  background: var(--status-warning-bg);
+  border: 1px solid var(--status-warning-border);
+  border-radius: var(--radius-full);
+  color: var(--status-warning-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+.signed-out-pill--link:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.signed-out-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-warning);
+  flex-shrink: 0;
+}
+
 .user-avatar {
   width: 28px;
   height: 28px;
@@ -4184,4 +4213,74 @@ input[aria-invalid='true'] {
   .url-clear-btn {
     align-self: flex-end;
   }
+}
+
+.auth-session-expired-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-md);
+  background: var(--status-warning-bg);
+  border: 1px solid var(--status-warning-border);
+  font-size: 0.85rem;
+  color: var(--text-body);
+  text-align: left;
+}
+
+.auth-session-expired-banner strong {
+  color: var(--status-warning-text);
+}
+
+.profile-signed-out-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--status-warning-bg);
+  border: 1px solid var(--status-warning-border);
+  font-size: 0.85rem;
+  color: var(--text-body);
+}
+
+.profile-signed-out-banner > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-signed-out-banner strong {
+  color: var(--status-warning-text);
+}
+
+.profile-signin-btn {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.share-icon-auth {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--status-warning-bg);
+  border: 1px solid var(--status-warning-border);
+  color: var(--status-warning-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 8px auto;
+  font-size: 1.45rem;
+}
+
+.share-state-heading--auth {
+  margin: 10px 0 4px;
+  font-weight: 600;
+  color: var(--status-warning-text);
 }

@@ -189,8 +189,14 @@ type ShareState = 'hidden' | 'ready' | 'saving' | 'success' | 'error';
 
           @if (state() === 'error') {
             <div id="shareErrorState" class="share-state">
-              <div class="share-icon-error">✕</div>
-              <h4 id="shareErrorTitle" class="share-state-heading--error">{{ errorTitle() }}</h4>
+              @if (needsLogin()) {
+                <div class="share-icon-auth" aria-hidden="true">🔒</div>
+              } @else {
+                <div class="share-icon-error">✕</div>
+              }
+              <h4 id="shareErrorTitle" [class]="needsLogin() ? 'share-state-heading--auth' : 'share-state-heading--error'">
+                {{ errorTitle() }}
+              </h4>
               <div id="shareErrorMsg" class="share-error-desc">{{ errorMsg() }}</div>
               <div class="share-error-actions">
                 @if (needsLogin()) {
@@ -280,6 +286,18 @@ export class ShareTargetModalComponent implements OnInit {
         void this.openReadyForUrl(pending, pending);
       }
     });
+
+    effect(() => {
+      if (
+        !this.auth.isAuthenticated() &&
+        (this.state() === 'ready' || this.state() === 'saving')
+      ) {
+        this.switchToLoginRequired(
+          'Your session expired and you were signed out. Sign in once with your email — your shared link will reopen automatically.',
+          'You have been signed out'
+        );
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -331,12 +349,15 @@ export class ShareTargetModalComponent implements OnInit {
     this.selectedTags.set([this.settings.defaultTag()]);
     this.newTagName.set('');
 
-    if (!this.auth.isAuthenticated()) {
-      this.pwa.savePendingShareUrl(validUrl);
-      this.needsLogin.set(true);
-      this.errorTitle.set('Sign in to save this link');
-      this.errorMsg.set('Sign in once with your email — your shared link will open right back up with tag options.');
-      this.state.set('error');
+    const hadToken = Boolean(this.auth.token());
+    if (!this.auth.ensureValidSession(false)) {
+      const wasSignedOut = hadToken || Boolean(this.auth.sessionExpiredNotice());
+      this.switchToLoginRequired(
+        wasSignedOut
+          ? 'Your session expired and you were signed out. Sign in once with your email — your shared link will reopen right away.'
+          : 'Sign in once with your email — your shared link will open right back up with tag options.',
+        wasSignedOut ? 'You have been signed out' : 'Sign in to save this link'
+      );
       return;
     }
 
@@ -429,6 +450,11 @@ export class ShareTargetModalComponent implements OnInit {
       if (!this.selectedTags().includes(res.tag.name)) {
         this.selectedTags.update((list) => [...list, res.tag!.name]);
       }
+    } else if ((res.status === 'error' && res.authExpired) || !this.auth.isAuthenticated()) {
+      this.switchToLoginRequired(
+        'Your session expired and you were signed out. Sign in once with your email — your shared link will reopen automatically.',
+        'You have been signed out'
+      );
     } else {
       this.toast.show(res.error || 'Could not create tag', 'error');
     }
@@ -436,6 +462,13 @@ export class ShareTargetModalComponent implements OnInit {
 
   async confirmSave(): Promise<void> {
     if (this.state() !== 'ready') return;
+    if (!this.auth.ensureValidSession(false)) {
+      this.switchToLoginRequired(
+        'Your session expired and you were signed out. Sign in once with your email — your shared link will reopen automatically.',
+        'You have been signed out'
+      );
+      return;
+    }
 
     const tagsToSave =
       this.selectedTags().length > 0
@@ -448,6 +481,11 @@ export class ShareTargetModalComponent implements OnInit {
       const updateRes = await this.postService.updatePostTags(existingId, tagsToSave);
       if (updateRes.status === 'ok') {
         this.finishSaveSuccess(updateRes.post.title, updateRes.post.tags ?? tagsToSave);
+      } else if (updateRes.authExpired || !this.auth.isAuthenticated()) {
+        this.switchToLoginRequired(
+          'Your session expired and you were signed out. Sign in once with your email — your shared link will reopen automatically.',
+          'You have been signed out'
+        );
       } else {
         this.errorTitle.set('Update Failed');
         this.errorMsg.set(updateRes.error);
@@ -466,16 +504,37 @@ export class ShareTargetModalComponent implements OnInit {
       );
       if (updateRes.status === 'ok') {
         this.finishSaveSuccess(updateRes.post.title, updateRes.post.tags ?? tagsToSave);
+      } else if (updateRes.authExpired || !this.auth.isAuthenticated()) {
+        this.switchToLoginRequired(
+          'Your session expired and you were signed out. Sign in once with your email — your shared link will reopen automatically.',
+          'You have been signed out'
+        );
       } else {
         this.errorTitle.set('Already Saved');
         this.errorMsg.set(result.error);
         this.state.set('error');
       }
+    } else if ((result.status === 'error' && result.authExpired) || !this.auth.isAuthenticated()) {
+      this.switchToLoginRequired(
+        'Your session expired and you were signed out. Sign in once with your email — your shared link will reopen automatically.',
+        'You have been signed out'
+      );
     } else {
       this.errorTitle.set('Save Failed');
       this.errorMsg.set(result.error || 'Failed to save post.');
       this.state.set('error');
     }
+  }
+
+  private switchToLoginRequired(message: string, title = 'You have been signed out'): void {
+    const url = this.targetUrl();
+    if (url) {
+      this.pwa.savePendingShareUrl(url);
+    }
+    this.needsLogin.set(true);
+    this.errorTitle.set(title);
+    this.errorMsg.set(message);
+    this.state.set('error');
   }
 
   private finishSaveSuccess(title: string, tags: string[]): void {

@@ -620,6 +620,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         }
       } else {
         this.dashboardInitialized = false;
+        this.resetLocalDashboardState();
       }
     });
   }
@@ -755,6 +756,10 @@ export class HomeComponent implements OnInit, OnDestroy {
   onLogout(): void {
     this.auth.logout(true);
     this.postService.clearPosts();
+    this.resetLocalDashboardState();
+  }
+
+  private resetLocalDashboardState(): void {
     this.preview.set(null);
     this.urlValue.set('');
     this.clipboardHint.set('');
@@ -955,8 +960,10 @@ export class HomeComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!this.auth.isAuthenticated()) {
-      this.toast.show('Please authenticate first', 'error');
+    if (!this.auth.ensureValidSession(false)) {
+      if (!this.auth.sessionExpiredNotice()) {
+        this.toast.show('Please sign in first to save links', 'error');
+      }
       return;
     }
 
@@ -993,7 +1000,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.searchQuery.set('');
         this.postService.triggerDuplicateHighlight(result.existingPostId);
       }
-    } else {
+    } else if (!result.authExpired) {
       this.toast.show(result.error, 'error');
     }
   }
@@ -1044,7 +1051,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.selectedSaveTags.update((list) => [...list, res.tag!.name]);
       }
       this.toast.show(`Selected existing tag #${res.tag.name}`, 'info');
-    } else {
+    } else if (res.status === 'error' && !res.authExpired) {
       this.toast.show(res.error || 'Could not create tag', 'error');
     }
   }

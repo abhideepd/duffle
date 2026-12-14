@@ -1,5 +1,6 @@
 const API_BASE = 'https://www.rel8.fyi/api';
 
+
 // Create Context Menu on installation
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
@@ -70,7 +71,7 @@ async function savePostFromExtension(url, tags) {
     await chrome.storage.local.remove(['duffle_token', 'duffle_email']);
     flashBadge('LOGIN', '#f59e0b');
     showNotification('Session Expired', 'Please open the extension and log in again.');
-    return { success: false, error: 'Session expired. Please log in again.' };
+    return { success: false, authExpired: true, error: 'Session expired. Please log in again.' };
   } else {
     let errorMsg = 'Failed to save post to Duffle.';
     try {

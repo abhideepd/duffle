@@ -18,6 +18,13 @@ import { formatDisplayUrl } from '../../core/utils/url.utils';
           <p>Save and organize YouTube videos, Reddit posts, and Tweets with offline access.</p>
         </div>
 
+        @if (auth.sessionExpiredNotice(); as expiredMsg) {
+          <div id="sessionExpiredBanner" class="auth-session-expired-banner" role="alert">
+            <strong>You have been signed out</strong>
+            <span>{{ expiredMsg }}</span>
+          </div>
+        }
+
         @if (pendingShareDisplay(); as pendingUrl) {
           <div class="auth-pending-share-banner" role="status">
             <strong>Shared link ready to save</strong>
@@ -87,7 +94,7 @@ import { formatDisplayUrl } from '../../core/utils/url.utils';
 export class AuthComponent {
   @Output() readonly authenticated = new EventEmitter<void>();
 
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly pwa = inject(PwaService);
   private readonly toast = inject(ToastService);
 

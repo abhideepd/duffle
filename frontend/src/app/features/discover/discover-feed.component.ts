@@ -295,6 +295,13 @@ export class DiscoverFeedComponent implements AfterViewInit, OnChanges, OnDestro
   }
 
   async saveFromFeed(url: string): Promise<void> {
+    if (!this.auth.ensureValidSession(false)) {
+      if (!this.auth.sessionExpiredNotice()) {
+        this.toast.show('Please sign in to save clips', 'error');
+      }
+      return;
+    }
+
     this.savingUrls.update((set) => new Set(set).add(url));
     const result = await this.postService.savePost(url);
     this.savingUrls.update((set) => {
@@ -309,7 +316,7 @@ export class DiscoverFeedComponent implements AfterViewInit, OnChanges, OnDestro
     } else if (result.status === 'duplicate') {
       this.savedInSessionUrls.update((set) => new Set(set).add(url));
       this.toast.show(result.error, 'info');
-    } else {
+    } else if (!result.authExpired) {
       this.toast.show(result.error, 'error');
     }
   }

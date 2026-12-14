@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { PostService } from '../../core/services/post.service';
@@ -14,7 +14,7 @@ import { PostCardComponent } from '../../shared/components/post-card/post-card.c
 @Component({
   selector: 'app-profile-page',
   standalone: true,
-  imports: [PageLayoutComponent, FilterBarComponent, PostCardComponent],
+  imports: [PageLayoutComponent, FilterBarComponent, PostCardComponent, RouterLink],
   template: `
     <app-page-layout mode="profile">
       <section class="profile-card glass-panel">
@@ -91,6 +91,16 @@ import { PostCardComponent } from '../../shared/components/post-card/post-card.c
             </div>
           </div>
 
+          @if (!auth.isAuthenticated()) {
+            <div class="profile-signed-out-banner" role="status">
+              <div>
+                <strong>You are signed out</strong>
+                <span>{{ auth.sessionExpiredNotice() || 'Sign in to save links from this collection to your own clips.' }}</span>
+              </div>
+              <a routerLink="/" class="btn btn-primary profile-signin-btn">Sign In</a>
+            </div>
+          }
+
           <div class="profile-nav-tabs">
             <button type="button" class="profile-nav-tab active">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -153,7 +163,7 @@ import { PostCardComponent } from '../../shared/components/post-card/post-card.c
 export class ProfilePageComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly postService = inject(PostService);
   private readonly pwa = inject(PwaService);
   private readonly toast = inject(ToastService);
@@ -222,7 +232,7 @@ export class ProfilePageComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    if (this.auth.isAuthenticated()) {
+    if (this.auth.ensureValidSession(true)) {
       void this.loadViewerSavedUrls();
     }
 
@@ -278,8 +288,10 @@ export class ProfilePageComponent implements OnInit, OnDestroy {
   }
 
   async onSaveToMyClips(url: string): Promise<void> {
-    if (!this.auth.isAuthenticated()) {
-      this.toast.show('Please log in to save links to your clips', 'error');
+    if (!this.auth.ensureValidSession(false)) {
+      if (!this.auth.sessionExpiredNotice()) {
+        this.toast.show('Please sign in to save links to your clips', 'error');
+      }
       return;
     }
 
@@ -297,8 +309,8 @@ export class ProfilePageComponent implements OnInit, OnDestroy {
     } else if (result.status === 'duplicate') {
       this.mySavedUrls.update((set) => new Set(set).add(url));
       this.toast.show('Already saved in your clips!', 'info');
-    } else {
-      this.toast.show('Failed to save link', 'error');
+    } else if (!result.authExpired) {
+      this.toast.show(result.error || 'Failed to save link', 'error');
     }
   }
 

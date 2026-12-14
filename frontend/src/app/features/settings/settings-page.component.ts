@@ -229,7 +229,13 @@ import { PageLayoutComponent } from '../../shared/components/page-layout/page-la
             </ul>
           </section>
         } @else {
-          <section class="settings-card glass-panel settings-auth-notice">
+          <section class="settings-card glass-panel settings-auth-notice" role="status">
+            @if (auth.sessionExpiredNotice(); as expiredMsg) {
+              <div class="auth-session-expired-banner" role="alert">
+                <strong>You have been signed out</strong>
+                <span>{{ expiredMsg }}</span>
+              </div>
+            }
             <h2>Sign in for Tag Configuration</h2>
             <p class="settings-card-desc">
               Sign in to choose your default tag (#general or #private) and create custom tags.
@@ -259,7 +265,7 @@ export class SettingsPageComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    if (this.auth.isAuthenticated()) {
+    if (this.auth.ensureValidSession(true)) {
       void Promise.all([
         this.settings.fetchSettings(),
         this.tagService.fetchTags()
@@ -307,7 +313,7 @@ export class SettingsPageComponent implements OnInit {
     } else if (res.status === 'duplicate' && res.tag) {
       this.newTagName.set('');
       this.toast.show(`Tag #${res.tag.name} already exists`, 'info');
-    } else {
+    } else if (res.status === 'error' && !res.authExpired) {
       this.toast.show(res.error || 'Could not create tag', 'error');
     }
   }

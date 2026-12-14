@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { DEFAULT_TAG_NAME, PRIVATE_TAG_NAME } from '../../models/duffle.models';
+import { isAuthHttpFailure } from '../interceptors/auth.interceptor';
 import { getApiBase } from '../utils/url.utils';
 import { TagService } from './tag.service';
 import { ToastService } from './toast.service';
@@ -59,11 +60,13 @@ export class SettingsService {
       this.toast.show(`Default tag set to #${saved}`, 'success');
       return true;
     } catch (err) {
-      const msg =
-        err instanceof HttpErrorResponse && err.error?.error
-          ? err.error.error
-          : 'Failed to update default tag';
-      this.toast.show(msg, 'error');
+      if (!isAuthHttpFailure(err)) {
+        const msg =
+          err instanceof HttpErrorResponse && err.error?.error
+            ? err.error.error
+            : 'Failed to update default tag';
+        this.toast.show(msg, 'error');
+      }
       return false;
     } finally {
       this.saving.set(false);

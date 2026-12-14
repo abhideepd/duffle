@@ -116,6 +116,18 @@ import { BrandLogoComponent } from '../brand-logo/brand-logo.component';
                 </button>
               }
             </div>
+          } @else if (mode !== 'install') {
+            @if (mode === 'home') {
+              <div id="signedOutHeaderPill" class="signed-out-pill" role="status" title="You are currently signed out">
+                <span class="signed-out-dot" aria-hidden="true"></span>
+                <span>Signed out</span>
+              </div>
+            } @else {
+              <a routerLink="/" id="signedOutHeaderPill" class="signed-out-pill signed-out-pill--link" title="Sign in to save clips">
+                <span class="signed-out-dot" aria-hidden="true"></span>
+                <span>Signed out · Sign in</span>
+              </a>
+            }
           }
         </div>
       </div>
