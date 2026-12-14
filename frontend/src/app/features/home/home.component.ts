@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -42,6 +43,7 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
   selector: 'app-home',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     FormsModule,
     RouterLink,
     PageLayoutComponent,
@@ -121,255 +123,56 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
 
               <!-- VIEW PANEL 1: MY CLIPS -->
               <div #panelMyClips class="view-panel" [class.active]="currentView() === 'clips'" id="panelMyClips">
-                <div class="paste-hero glass-panel">
-                  <div class="hero-header">
-                    <div class="hero-top-row">
-                      <div class="hero-welcome-badge" id="heroWelcomeBadge">
-                        <span class="welcome-dot"></span>
-                        <span>Signed in as <strong id="welcomeUsername">&#64;{{ auth.username() }}</strong></span>
-                      </div>
-
-                      <button
-                        type="button"
-                        id="howToSaveToggleBtn"
-                        class="how-to-toggle-btn"
-                        [class.active]="showHowToSave()"
-                        [attr.aria-expanded]="showHowToSave()"
-                        (click)="toggleHowToSave()">
-                        <span class="how-to-q" aria-hidden="true">?</span>
-                        <span>{{ showHowToSave() ? 'Hide guide' : 'How to save' }}</span>
-                      </button>
-                    </div>
-                    <h3>Clip a New Post</h3>
-                    <p>Paste any link below, or share directly from YouTube, Instagram, Reddit, Flipkart, or X.</p>
-                  </div>
-
-                  @if (showHowToSave()) {
-                    <div id="howToSaveGuide" class="how-to-guide">
-                      <div class="how-to-steps">
-                        <div class="how-to-step">
-                          <div class="how-to-step-num">1</div>
-                          <div class="how-to-step-body">
-                            <strong>Share from any app</strong>
-                            <span>Tap <em>Share</em> in YouTube, Instagram, or Reddit and pick <strong>rel8</strong>.</span>
-                            @if (!pwa.isPwaMode()) {
-                              <button type="button" class="how-to-inline-action" (click)="onQuickInstallOrGuide()">
-                                {{ pwa.canPromptInstall() ? 'Enable 1-tap Share →' : 'Set up Share menu →' }}
-                              </button>
-                            }
-                          </div>
+                @if (!isMobile()) {
+                  <div class="paste-hero glass-panel">
+                    <div class="hero-header">
+                      <div class="hero-top-row">
+                        <div class="hero-welcome-badge" id="heroWelcomeBadge">
+                          <span class="welcome-dot"></span>
+                          <span>Signed in as <strong id="welcomeUsername">&#64;{{ auth.username() }}</strong></span>
                         </div>
 
-                        <div class="how-to-step">
-                          <div class="how-to-step-num">2</div>
-                          <div class="how-to-step-body">
-                            <strong>Or copy &amp; paste a link</strong>
-                            <span>Copy a URL anywhere, switch back here, and tap <strong>Paste</strong> to preview it.</span>
-                          </div>
-                        </div>
-
-                        <div class="how-to-step">
-                          <div class="how-to-step-num">3</div>
-                          <div class="how-to-step-body">
-                            <strong>Tag &amp; save in 1 tap</strong>
-                            <span>Add tags (or <strong>🔒 #private</strong> to keep it hidden from Discover) and hit <strong>Save Post</strong>.</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div class="how-to-footer">
-                        <a routerLink="/install" class="text-link-btn">Open full iOS, Android &amp; Desktop setup →</a>
-                        <button type="button" class="text-link-btn" (click)="dismissHowToSave()">Got it, hide</button>
-                      </div>
-                    </div>
-                  }
-
-                  @if (detectedClipboardUrl(); as clipUrl) {
-                    <div id="clipboardDetectBanner" class="clipboard-detect-banner" role="status">
-                      <div class="clipboard-detect-info">
-                        <span class="clipboard-detect-badge">Copied link detected</span>
-                        <span class="clipboard-detect-url">{{ formatShortUrl(clipUrl) }}</span>
-                      </div>
-                      <div class="clipboard-detect-actions">
-                        <button type="button" class="btn-secondary clipboard-banner-btn" (click)="useDetectedClipboardUrl(clipUrl)">
-                          Preview &amp; Tag
-                        </button>
-                        <button type="button" class="btn btn-primary clipboard-banner-btn" [disabled]="savingPost()" (click)="quickSaveDetectedUrl(clipUrl)">
-                          1-Tap Save
-                        </button>
-                        <button type="button" class="clipboard-banner-close" aria-label="Dismiss detected link" (click)="dismissDetectedClipboardUrl(clipUrl)">
-                          ✕
-                        </button>
-                      </div>
-                    </div>
-                  }
-
-                  <form id="clipForm" class="clip-form" (ngSubmit)="onSaveFormSubmit()">
-                    <div class="url-input-container" [class.has-clear]="urlValue().trim().length > 0">
-                      <div class="input-icon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                        </svg>
-                      </div>
-                      <input
-                        #urlInputEl
-                        type="url"
-                        id="urlInput"
-                        name="urlInput"
-                        [ngModel]="urlValue()"
-                        (ngModelChange)="onUrlModelChange($event)"
-                        (paste)="onUrlPaste($event)"
-                        placeholder="Paste YouTube, Reddit, Instagram, Flipkart, or X URL..."
-                        required />
-                      @if (urlValue().trim().length > 0) {
                         <button
                           type="button"
-                          id="clearUrlBtn"
-                          class="url-clear-btn"
-                          title="Clear link"
-                          aria-label="Clear link"
-                          (click)="clearUrlInput()">
-                          ✕
+                          id="howToSaveToggleBtn"
+                          class="how-to-toggle-btn"
+                          [class.active]="showHowToSave()"
+                          [attr.aria-expanded]="showHowToSave()"
+                          (click)="toggleHowToSave()">
+                          <span class="how-to-q" aria-hidden="true">?</span>
+                          <span>{{ showHowToSave() ? 'Hide guide' : 'How to save' }}</span>
                         </button>
-                      }
-                      <button type="button" id="pasteBtn" class="btn-secondary" title="Paste link from clipboard" (click)="onClipboardPaste()">
-                        Paste
-                      </button>
-                      <button type="submit" id="savePostBtn" class="btn btn-primary" [disabled]="savingPost()">
-                        <span>{{ savingPost() ? 'Saving...' : 'Save Post' }}</span>
-                      </button>
+                      </div>
+                      <h3>Clip a New Post</h3>
+                      <p>Paste any link below, or share directly from YouTube, Instagram, Reddit, Flipkart, or X.</p>
                     </div>
 
-                    @if (clipboardHint()) {
-                      <div class="clipboard-inline-hint" role="status">{{ clipboardHint() }}</div>
+                    @if (showHowToSave()) {
+                      <ng-container *ngTemplateOutlet="howToSaveTemplate" />
                     }
 
-                    <fieldset class="clip-tags-fieldset">
-                      <legend class="clip-tags-legend">
-                        <span>Tags for this clip</span>
-                        <span class="clip-tags-hint">
-                          @if (selectedSaveTags().includes(privateTagName)) {
-                            (🔒 hidden from Discover Feed)
-                          } @else if (selectedSaveTags().length === 0) {
-                            (defaults to #{{ settings.defaultTag() }})
-                          } @else {
-                            ({{ selectedSaveTags().length }} selected)
-                          }
-                        </span>
-                      </legend>
+                    @if (detectedClipboardUrl(); as clipUrl) {
+                      <ng-container *ngTemplateOutlet="clipboardBannerTemplate; context: { $implicit: clipUrl }" />
+                    }
 
-                      <div class="clip-tags-controls">
-                        <div class="clip-tags-chips" role="group" aria-label="Select tags for new clip">
-                          @for (tagName of saveTagOptions(); track tagName) {
-                            <button
-                              type="button"
-                              class="tag-pill tag-pill--selectable"
-                              [class.default-tag]="tagName === defaultTagName"
-                              [class.private-tag]="tagName === privateTagName"
-                              [class.active]="selectedSaveTags().includes(tagName)"
-                              [attr.aria-pressed]="selectedSaveTags().includes(tagName)"
-                              [title]="tagName === privateTagName ? 'Posts tagged #private will not appear in Discover Feed' : ''"
-                              (click)="toggleSaveTag(tagName)">
-                              <span>{{ tagName === privateTagName ? '🔒 #' + tagName : '#' + tagName }}</span>
-                              @if (selectedSaveTags().includes(tagName)) {
-                                <span class="tag-check" aria-hidden="true">✓</span>
-                              }
-                            </button>
-                          }
-                        </div>
+                    <ng-container *ngTemplateOutlet="clipComposerTemplate" />
 
-                        <div class="clip-tag-inline-create-wrap">
-                          <div class="clip-tag-inline-create">
-                            <label for="quickNewTagInput" class="visually-hidden">Create new tag</label>
-                            <input
-                              id="quickNewTagInput"
-                              type="text"
-                              name="quickNewTagInput"
-                              maxlength="40"
-                              autocorrect="off"
-                              autocapitalize="none"
-                              spellcheck="false"
-                              [attr.aria-invalid]="hasInlineTagSpaces() ? 'true' : null"
-                              [attr.aria-describedby]="hasInlineTagSpaces() ? 'quickTagSpaceErr' : null"
-                              [ngModel]="newTagInput()"
-                              (ngModelChange)="newTagInput.set($event)"
-                              (keydown)="onInlineTagKeydown($event)"
-                              (keydown.enter)="onInlineTagEnter($event)"
-                              placeholder="+ New tag..." />
-                            <button
-                              type="button"
-                              id="quickCreateTagBtn"
-                              class="btn-secondary clip-tag-add-btn"
-                              [disabled]="creatingTag() || !newTagInput().trim() || hasInlineTagSpaces()"
-                              (click)="onCreateInlineTag()">
-                              {{ creatingTag() ? '...' : 'Add' }}
-                            </button>
-                          </div>
-                          @if (hasInlineTagSpaces()) {
-                            <span id="quickTagSpaceErr" class="tag-validation-error" role="status">
-                              Spaces are not allowed in tags.
-                            </span>
-                          }
-                        </div>
-                      </div>
-                    </fieldset>
-                  </form>
-
-                  @if (preview(); as prev) {
-                    <div id="previewCard" class="preview-card">
-                      <div class="preview-header-bar">
-                        <div class="preview-badge platform-tag" [class]="prev.platform" id="previewPlatformBadge">
-                          {{ prev.platform }}
-                        </div>
-
-                        @if (prev.alreadySavedByYou) {
-                          <div id="previewSocialAlert" class="preview-social-alert already-saved">
-                            ⚠️ <strong>Already saved by you</strong> (Cannot save twice)
-                          </div>
-                        } @else if ((prev.savedCount ?? 0) > 0 && prev.savedByUsers && prev.savedByUsers.length > 0) {
-                          <div id="previewSocialAlert" class="preview-social-alert community-saved">
-                            <span>
-                              👥 Also saved by <strong>{{ previewSaversSummary(prev) }}</strong>{{ previewSaversExtra(prev) }}
-                            </span>
-                            <button
-                              type="button"
-                              class="preview-social-view-btn"
-                              (click)="openPreviewSavers(prev, $event)">
-                              View List ({{ prev.savedCount }})
-                            </button>
-                          </div>
-                        }
-                      </div>
-
-                      <div class="preview-content">
-                        <img
-                          id="previewImage"
-                          class="preview-thumb"
-                          [src]="prev.thumbnailUrl || 'https://via.placeholder.com/90x60?text=Preview'"
-                          alt="Preview" />
-                        <div class="preview-details">
-                          <h4 id="previewTitle">{{ prev.title }}</h4>
-                          <p id="previewAuthor" class="preview-meta">{{ prev.author || prev.platform }}</p>
-                          <p id="previewDescription" class="preview-desc">{{ prev.description || '' }}</p>
-                        </div>
-                      </div>
+                    @if (showShareNudge() && !pwa.isPwaMode()) {
+                      <ng-container *ngTemplateOutlet="shareNudgeTemplate" />
+                    }
+                  </div>
+                } @else {
+                  @if (detectedClipboardUrl(); as clipUrl) {
+                    <div class="mobile-contextual-banner glass-panel">
+                      <ng-container *ngTemplateOutlet="clipboardBannerTemplate; context: { $implicit: clipUrl }" />
                     </div>
                   }
                   @if (showShareNudge() && !pwa.isPwaMode()) {
-                    <div id="shareNudgeBanner" class="share-nudge-banner" role="status">
-                      <span>
-                        <strong>Tip:</strong> Want to skip copying &amp; pasting? Add <strong>rel8</strong> to your phone or browser Share menu.
-                      </span>
-                      <div class="share-nudge-actions">
-                        <button type="button" class="btn-secondary share-nudge-btn" (click)="onQuickInstallOrGuide()">
-                          Enable 1-Tap Share
-                        </button>
-                        <button type="button" class="text-link-btn" (click)="dismissShareNudge()">Not now</button>
-                      </div>
+                    <div class="mobile-contextual-banner glass-panel">
+                      <ng-container *ngTemplateOutlet="shareNudgeTemplate" />
                     </div>
                   }
-                </div>
+                }
 
                 <app-filter-bar
                   [activeFilter]="activeFilter()"
@@ -466,14 +269,315 @@ import { DiscoverFeedComponent } from '../discover/discover-feed.component';
       [mode]="tagDialogMode()"
       [post]="editingTagsPost()"
       (closed)="onTagDialogClosed()" />
+
+    @if (auth.isAuthenticated() && isMobile()) {
+      <button
+        type="button"
+        id="mobileClipFab"
+        class="mobile-clip-fab"
+        aria-label="Clip a new post"
+        title="Clip a new post"
+        (click)="openClipModal()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+    }
+
+    <dialog
+      #clipModalEl
+      class="clip-modal glass-panel"
+      closedby="any"
+      aria-labelledby="clipModalTitle"
+      (close)="onClipModalNativeClose()">
+      <div class="clip-modal-header">
+        <div>
+          <h2 id="clipModalTitle" class="clip-modal-title">Clip a New Post</h2>
+          <p class="clip-modal-subtitle">Paste any link or share directly from your apps</p>
+        </div>
+        <div class="clip-modal-header-actions">
+          <button
+            type="button"
+            class="how-to-toggle-btn clip-modal-help-btn"
+            [class.active]="showHowToSave()"
+            [attr.aria-expanded]="showHowToSave()"
+            aria-label="How to save"
+            title="How to save"
+            (click)="toggleHowToSave()">
+            <span class="how-to-q" aria-hidden="true">?</span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn clip-modal-close"
+            aria-label="Close quick clip"
+            (click)="closeClipModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="clip-modal-body">
+        @if (showHowToSave()) {
+          <ng-container *ngTemplateOutlet="howToSaveTemplate" />
+        }
+        @if (isMobile()) {
+          <ng-container *ngTemplateOutlet="clipComposerTemplate" />
+        }
+      </div>
+    </dialog>
+
+    <ng-template #howToSaveTemplate>
+      <div id="howToSaveGuide" class="how-to-guide">
+        <div class="how-to-steps">
+          <div class="how-to-step">
+            <div class="how-to-step-num">1</div>
+            <div class="how-to-step-body">
+              <strong>Share from any app</strong>
+              <span>Tap <em>Share</em> in YouTube, Instagram, or Reddit and pick <strong>rel8</strong>.</span>
+              @if (!pwa.isPwaMode()) {
+                <button type="button" class="how-to-inline-action" (click)="onQuickInstallOrGuide()">
+                  {{ pwa.canPromptInstall() ? 'Enable 1-tap Share →' : 'Set up Share menu →' }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="how-to-step">
+            <div class="how-to-step-num">2</div>
+            <div class="how-to-step-body">
+              <strong>Or copy &amp; paste a link</strong>
+              <span>Copy a URL anywhere, switch back here, and tap <strong>Paste</strong> to preview it.</span>
+            </div>
+          </div>
+
+          <div class="how-to-step">
+            <div class="how-to-step-num">3</div>
+            <div class="how-to-step-body">
+              <strong>Tag &amp; save in 1 tap</strong>
+              <span>Add tags (or <strong>🔒 #private</strong> to keep it hidden from Discover) and hit <strong>Save Post</strong>.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="how-to-footer">
+          <a routerLink="/install" class="text-link-btn" (click)="closeClipModal()">Open full iOS, Android &amp; Desktop setup →</a>
+          <button type="button" class="text-link-btn" (click)="dismissHowToSave()">Got it, hide</button>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #clipboardBannerTemplate let-clipUrl>
+      <div id="clipboardDetectBanner" class="clipboard-detect-banner" role="status">
+        <div class="clipboard-detect-info">
+          <span class="clipboard-detect-badge">Copied link detected</span>
+          <span class="clipboard-detect-url">{{ formatShortUrl(clipUrl) }}</span>
+        </div>
+        <div class="clipboard-detect-actions">
+          <button type="button" class="btn-secondary clipboard-banner-btn" (click)="useDetectedClipboardUrl(clipUrl)">
+            Preview &amp; Tag
+          </button>
+          <button type="button" class="btn btn-primary clipboard-banner-btn" [disabled]="savingPost()" (click)="quickSaveDetectedUrl(clipUrl)">
+            1-Tap Save
+          </button>
+          <button type="button" class="clipboard-banner-close" aria-label="Dismiss detected link" (click)="dismissDetectedClipboardUrl(clipUrl)">
+            ✕
+          </button>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #shareNudgeTemplate>
+      <div id="shareNudgeBanner" class="share-nudge-banner" role="status">
+        <span>
+          <strong>Tip:</strong> Want to skip copying &amp; pasting? Add <strong>rel8</strong> to your phone or browser Share menu.
+        </span>
+        <div class="share-nudge-actions">
+          <button type="button" class="btn-secondary share-nudge-btn" (click)="onQuickInstallOrGuide()">
+            Enable 1-Tap Share
+          </button>
+          <button type="button" class="text-link-btn" (click)="dismissShareNudge()">Not now</button>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #clipComposerTemplate>
+      <form id="clipForm" class="clip-form" (ngSubmit)="onSaveFormSubmit()">
+        <div class="url-input-container" [class.has-clear]="urlValue().trim().length > 0">
+          <div class="url-input-field-wrap">
+            <div class="input-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+            </div>
+            <input
+              #urlInputEl
+              type="url"
+              id="urlInput"
+              name="urlInput"
+              [ngModel]="urlValue()"
+              (ngModelChange)="onUrlModelChange($event)"
+              (paste)="onUrlPaste($event)"
+              placeholder="Paste YouTube, Reddit, Instagram, Flipkart, or X URL..."
+              required />
+            @if (urlValue().trim().length > 0) {
+              <button
+                type="button"
+                id="clearUrlBtn"
+                class="url-clear-btn"
+                title="Clear link"
+                aria-label="Clear link"
+                (click)="clearUrlInput()">
+                ✕
+              </button>
+            }
+          </div>
+          <div class="url-action-btns">
+            <button type="button" id="pasteBtn" class="btn-secondary" title="Paste link from clipboard" (click)="onClipboardPaste()">
+              Paste
+            </button>
+            <button type="submit" id="savePostBtn" class="btn btn-primary" [disabled]="savingPost()">
+              <span>{{ savingPost() ? 'Saving...' : 'Save Post' }}</span>
+            </button>
+          </div>
+        </div>
+
+        @if (clipboardHint()) {
+          <div class="clipboard-inline-hint" role="status">{{ clipboardHint() }}</div>
+        }
+
+        <fieldset class="clip-tags-fieldset">
+          <legend class="clip-tags-legend">
+            <span>Tags for this clip</span>
+            <span class="clip-tags-hint">
+              @if (selectedSaveTags().includes(privateTagName)) {
+                (🔒 hidden from Discover Feed)
+              } @else if (selectedSaveTags().length === 0) {
+                (defaults to #{{ settings.defaultTag() }})
+              } @else {
+                ({{ selectedSaveTags().length }} selected)
+              }
+            </span>
+          </legend>
+
+          <div class="clip-tags-controls">
+            <div class="clip-tags-chips" role="group" aria-label="Select tags for new clip">
+              @for (tagName of saveTagOptions(); track tagName) {
+                <button
+                  type="button"
+                  class="tag-pill tag-pill--selectable"
+                  [class.default-tag]="tagName === defaultTagName"
+                  [class.private-tag]="tagName === privateTagName"
+                  [class.active]="selectedSaveTags().includes(tagName)"
+                  [attr.aria-pressed]="selectedSaveTags().includes(tagName)"
+                  [title]="tagName === privateTagName ? 'Posts tagged #private will not appear in Discover Feed' : ''"
+                  (click)="toggleSaveTag(tagName)">
+                  <span>{{ tagName === privateTagName ? '🔒 #' + tagName : '#' + tagName }}</span>
+                  @if (selectedSaveTags().includes(tagName)) {
+                    <span class="tag-check" aria-hidden="true">✓</span>
+                  }
+                </button>
+              }
+            </div>
+
+            <div class="clip-tag-inline-create-wrap">
+              <div class="clip-tag-inline-create">
+                <label for="quickNewTagInput" class="visually-hidden">Create new tag</label>
+                <input
+                  id="quickNewTagInput"
+                  type="text"
+                  name="quickNewTagInput"
+                  maxlength="40"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  [attr.aria-invalid]="hasInlineTagSpaces() ? 'true' : null"
+                  [attr.aria-describedby]="hasInlineTagSpaces() ? 'quickTagSpaceErr' : null"
+                  [ngModel]="newTagInput()"
+                  (ngModelChange)="newTagInput.set($event)"
+                  (keydown)="onInlineTagKeydown($event)"
+                  (keydown.enter)="onInlineTagEnter($event)"
+                  placeholder="+ New tag..." />
+                <button
+                  type="button"
+                  id="quickCreateTagBtn"
+                  class="btn-secondary clip-tag-add-btn"
+                  [disabled]="creatingTag() || !newTagInput().trim() || hasInlineTagSpaces()"
+                  (click)="onCreateInlineTag()">
+                  {{ creatingTag() ? '...' : 'Add' }}
+                </button>
+              </div>
+              @if (hasInlineTagSpaces()) {
+                <span id="quickTagSpaceErr" class="tag-validation-error" role="status">
+                  Spaces are not allowed in tags.
+                </span>
+              }
+            </div>
+          </div>
+        </fieldset>
+      </form>
+
+      @if (preview(); as prev) {
+        <div id="previewCard" class="preview-card">
+          <div class="preview-header-bar">
+            <div class="preview-badge platform-tag" [class]="prev.platform" id="previewPlatformBadge">
+              {{ prev.platform }}
+            </div>
+
+            @if (prev.alreadySavedByYou) {
+              <div id="previewSocialAlert" class="preview-social-alert already-saved">
+                ⚠️ <strong>Already saved by you</strong> (Cannot save twice)
+              </div>
+            } @else if ((prev.savedCount ?? 0) > 0 && prev.savedByUsers && prev.savedByUsers.length > 0) {
+              <div id="previewSocialAlert" class="preview-social-alert community-saved">
+                <span>
+                  👥 Also saved by <strong>{{ previewSaversSummary(prev) }}</strong>{{ previewSaversExtra(prev) }}
+                </span>
+                <button
+                  type="button"
+                  class="preview-social-view-btn"
+                  (click)="openPreviewSavers(prev, $event)">
+                  View List ({{ prev.savedCount }})
+                </button>
+              </div>
+            }
+          </div>
+
+          <div class="preview-content">
+            <img
+              id="previewImage"
+              class="preview-thumb"
+              [src]="prev.thumbnailUrl || 'https://via.placeholder.com/90x60?text=Preview'"
+              alt="Preview" />
+            <div class="preview-details">
+              <h4 id="previewTitle">{{ prev.title }}</h4>
+              <p id="previewAuthor" class="preview-meta">{{ prev.author || prev.platform }}</p>
+              <p id="previewDescription" class="preview-desc">{{ prev.description || '' }}</p>
+            </div>
+          </div>
+        </div>
+      }
+    </ng-template>
   `
 })
 export class HomeComponent implements OnInit, OnDestroy {
   private panelMyClipsEl?: HTMLDivElement;
   private panelDiscoverEl?: HTMLDivElement;
   private clipsSentinelEl?: HTMLDivElement;
+  private clipModalNativeEl?: HTMLDialogElement;
+  private clipModalLightDismissBound = false;
   private panelResizeObserver?: ResizeObserver;
   private clipsObserver?: IntersectionObserver;
+
+  @ViewChild('clipModalEl')
+  set clipModalEl(ref: ElementRef<HTMLDialogElement> | undefined) {
+    this.clipModalNativeEl = ref?.nativeElement;
+    this.bindClipModalLightDismiss();
+  }
 
   @ViewChild('panelMyClips')
   set panelMyClips(ref: ElementRef<HTMLDivElement> | undefined) {
@@ -523,6 +627,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly creatingTag = signal<boolean>(false);
   readonly tagDialogMode = signal<TagDialogMode>('closed');
   readonly editingTagsPost = signal<PostItem | null>(null);
+  readonly clipModalOpen = signal<boolean>(false);
   readonly isMobile = signal<boolean>(
     typeof window !== 'undefined' ? window.innerWidth <= 768 : false
   );
@@ -722,7 +827,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   @HostListener('window:resize')
   onWindowResize(): void {
     if (typeof window !== 'undefined') {
-      this.isMobile.set(window.innerWidth <= 768);
+      const mobile = window.innerWidth <= 768;
+      this.isMobile.set(mobile);
+      if (!mobile && this.clipModalOpen()) {
+        this.closeClipModal();
+      }
       this.measurePanelHeights();
     }
   }
@@ -810,7 +919,61 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.resetLocalDashboardState();
   }
 
+  openClipModal(): void {
+    const dialog = this.clipModalNativeEl;
+    if (!dialog) return;
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+    this.clipModalOpen.set(true);
+    setTimeout(() => {
+      this.urlInputEl?.nativeElement?.focus();
+    }, 50);
+  }
+
+  closeClipModal(): void {
+    const dialog = this.clipModalNativeEl;
+    if (dialog?.open) {
+      dialog.close();
+    }
+    this.clipModalOpen.set(false);
+  }
+
+  onClipModalNativeClose(): void {
+    this.clipModalOpen.set(false);
+  }
+
+  private bindClipModalLightDismiss(): void {
+    if (this.clipModalLightDismissBound || typeof HTMLDialogElement === 'undefined') return;
+    const dialog = this.clipModalNativeEl;
+    if (!dialog) return;
+    this.clipModalLightDismissBound = true;
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const isOutside = (e: PointerEvent): boolean => {
+        const rect = dialog.getBoundingClientRect();
+        return (
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY < rect.top ||
+          e.clientY > rect.bottom
+        );
+      };
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e: PointerEvent) => {
+        pressedOutside = isOutside(e);
+      });
+      dialog.addEventListener('pointerup', (e: PointerEvent) => {
+        if (pressedOutside && isOutside(e) && dialog.open) {
+          this.closeClipModal();
+        }
+        pressedOutside = false;
+      });
+    }
+  }
+
   private resetLocalDashboardState(): void {
+    this.closeClipModal();
     this.preview.set(null);
     this.urlValue.set('');
     this.clipboardHint.set('');
@@ -871,6 +1034,9 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   async onClipboardPaste(): Promise<void> {
+    if (this.isMobile() && !this.clipModalOpen()) {
+      this.openClipModal();
+    }
     this.clipboardHint.set('');
     if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
       this.focusInputWithPasteFallback();
@@ -931,7 +1097,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   useDetectedClipboardUrl(url: string): void {
     this.detectedClipboardUrl.set(null);
     this.applyPastedUrl(url, 'Link ready — choose tags below and click Save Post.');
-    this.urlInputEl?.nativeElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (this.isMobile()) {
+      this.openClipModal();
+    } else {
+      this.urlInputEl?.nativeElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   }
 
   async quickSaveDetectedUrl(url: string): Promise<void> {
@@ -976,7 +1146,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   trySampleLink(): void {
     const sampleUrl = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
     this.applyPastedUrl(sampleUrl, 'Sample link loaded! Pick tags below and click Save Post to try it out.');
-    this.urlInputEl?.nativeElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (this.isMobile()) {
+      this.openClipModal();
+    } else {
+      this.urlInputEl?.nativeElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   }
 
   onFilterChange(filter: FilterValue): void {
@@ -1063,6 +1237,9 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.preview.set(null);
       this.clipboardHint.set('');
       this.selectedSaveTags.set([this.settings.defaultTag()]);
+      if (this.clipModalOpen()) {
+        this.closeClipModal();
+      }
       if (
         !this.pwa.isPwaMode() &&
         typeof localStorage !== 'undefined' &&
@@ -1074,6 +1251,9 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.toast.show(result.error, 'error');
       this.urlValue.set('');
       this.preview.set(null);
+      if (this.clipModalOpen()) {
+        this.closeClipModal();
+      }
       if (result.existingPostId) {
         this.switchView('clips');
         const hadFilters =
@@ -1210,6 +1390,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   private isAnyModalOpen(): boolean {
     return Boolean(
+      this.clipModalOpen() ||
       this.pwa.savedUsersContext() ||
       this.pwa.installModalOpen() ||
       this.tagDialogMode() !== 'closed' ||

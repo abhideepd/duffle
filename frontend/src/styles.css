@@ -511,12 +511,29 @@ input:focus {
   position: relative;
 }
 
+.url-input-field-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.url-action-btns {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 .input-icon {
   position: absolute;
   left: 16px;
   color: var(--text-muted);
   display: flex;
   align-items: center;
+  pointer-events: none;
 }
 
 .url-input-container input {
@@ -625,14 +642,37 @@ input:focus {
   border-radius: 50%;
 }
 
-.pill-dot.youtube { background-color: var(--platform-youtube); }
-.pill-dot.reddit { background-color: var(--platform-reddit); }
-.pill-dot.twitter { background-color: var(--platform-twitter); }
-.pill-dot.facebook { background-color: var(--platform-facebook); }
-.pill-dot.instagram { background-color: var(--platform-instagram); }
-.pill-dot.flipkart { background-color: var(--platform-flipkart); }
-.pill-dot.amazon { background-color: var(--platform-amazon); }
-.pill-dot.other { background-color: var(--platform-other); }
+.pill-dot.youtube {
+  background-color: var(--platform-youtube);
+}
+
+.pill-dot.reddit {
+  background-color: var(--platform-reddit);
+}
+
+.pill-dot.twitter {
+  background-color: var(--platform-twitter);
+}
+
+.pill-dot.facebook {
+  background-color: var(--platform-facebook);
+}
+
+.pill-dot.instagram {
+  background-color: var(--platform-instagram);
+}
+
+.pill-dot.flipkart {
+  background-color: var(--platform-flipkart);
+}
+
+.pill-dot.amazon {
+  background-color: var(--platform-amazon);
+}
+
+.pill-dot.other {
+  background-color: var(--platform-other);
+}
 
 .search-box input {
   width: 240px;
@@ -714,15 +754,40 @@ input:focus {
   backdrop-filter: blur(8px);
 }
 
-.platform-tag.YOUTUBE { background: color-mix(in oklab, var(--platform-youtube) 85%, transparent); }
-.platform-tag.REDDIT { background: color-mix(in oklab, var(--platform-reddit) 85%, transparent); }
-.platform-tag.TWITTER { background: color-mix(in oklab, var(--platform-twitter) 85%, transparent); }
-.platform-tag.FACEBOOK { background: color-mix(in oklab, var(--platform-facebook) 85%, transparent); }
-.platform-tag.INSTAGRAM { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); }
-.platform-tag.AMAZON { background: linear-gradient(135deg, var(--platform-amazon) 0%, #e67a00 100%); color: #111111; font-weight: 800; }
-.platform-tag.FLIPKART { background: linear-gradient(135deg, var(--platform-flipkart) 0%, #004bba 100%); }
+.platform-tag.YOUTUBE {
+  background: color-mix(in oklab, var(--platform-youtube) 85%, transparent);
+}
+
+.platform-tag.REDDIT {
+  background: color-mix(in oklab, var(--platform-reddit) 85%, transparent);
+}
+
+.platform-tag.TWITTER {
+  background: color-mix(in oklab, var(--platform-twitter) 85%, transparent);
+}
+
+.platform-tag.FACEBOOK {
+  background: color-mix(in oklab, var(--platform-facebook) 85%, transparent);
+}
+
+.platform-tag.INSTAGRAM {
+  background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+}
+
+.platform-tag.AMAZON {
+  background: linear-gradient(135deg, var(--platform-amazon) 0%, #e67a00 100%);
+  color: #111111;
+  font-weight: 800;
+}
+
+.platform-tag.FLIPKART {
+  background: linear-gradient(135deg, var(--platform-flipkart) 0%, #004bba 100%);
+}
+
 .platform-tag.OTHER,
-.platform-tag.LINK { background: color-mix(in oklab, var(--platform-other) 85%, transparent); }
+.platform-tag.LINK {
+  background: color-mix(in oklab, var(--platform-other) 85%, transparent);
+}
 
 .card-body {
   padding: 20px;
@@ -860,30 +925,77 @@ input:focus {
   animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.toast.success { border-left: 4px solid var(--status-success); }
-.toast.error { border-left: 4px solid var(--status-danger); }
-.toast.info { border-left: 4px solid var(--accent-primary); }
+.toast.success {
+  border-left: 4px solid var(--status-success);
+}
+
+.toast.error {
+  border-left: 4px solid var(--status-danger);
+}
+
+.toast.info {
+  border-left: 4px solid var(--accent-primary);
+}
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.hidden { display: none !important; }
+.hidden {
+  display: none !important;
+}
 
 @media (max-width: 640px) {
-  .app-header { padding: 10px 14px; }
-  .brand { gap: 8px; }
-  .brand-icon { width: 32px; height: 32px; }
-  .brand-icon svg { width: 20px; height: 20px; }
-  .brand-title { font-size: 1.25rem; }
-  .header-actions { gap: 8px; }
-  .theme-toggle-btn { width: 30px; height: 30px; }
+  .app-header {
+    padding: 10px 14px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .brand-title {
+    font-size: 1.25rem;
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  .theme-toggle-btn {
+    width: 30px;
+    height: 30px;
+  }
 
   .install-header-btn {
     width: auto !important;
@@ -891,6 +1003,7 @@ input:focus {
     font-size: 0.78rem;
     gap: 4px;
   }
+
   .install-header-btn svg {
     width: 14px;
     height: 14px;
@@ -901,14 +1014,17 @@ input:focus {
     gap: 6px;
     min-width: 0;
   }
+
   .user-avatar {
     width: 24px;
     height: 24px;
     font-size: 0.72rem;
   }
+
   .user-meta {
     min-width: 0;
   }
+
   .user-username {
     font-size: 0.78rem;
     max-width: 75px;
@@ -916,31 +1032,86 @@ input:focus {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
   .user-pill .icon-btn {
     padding: 2px;
   }
+
   .user-pill .icon-btn svg {
     width: 15px;
     height: 15px;
   }
 
-  .clip-form { flex-direction: column; }
-  .url-input-container { flex-direction: column; gap: 8px; }
-  .url-input-container input { width: 100%; }
-  .clip-form .btn-secondary, #savePostBtn { width: 100%; }
+  .clip-form {
+    flex-direction: column;
+  }
+
+  .url-input-container {
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .url-input-field-wrap {
+    width: 100%;
+  }
+
+  .url-input-container input {
+    width: 100%;
+  }
+
+
+  .url-action-btns {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .url-action-btns #pasteBtn {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .url-action-btns #savePostBtn {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .clip-tag-add-btn {
+    width: auto !important;
+  }
 }
 
 @media (max-width: 380px) {
-  .app-header { padding: 8px 10px; }
-  .brand { gap: 6px; }
-  .brand-icon { width: 28px; height: 28px; }
-  .brand-icon svg { width: 17px; height: 17px; }
-  .brand-title { font-size: 1.15rem; }
-  .header-actions { gap: 6px; }
+  .app-header {
+    padding: 8px 10px;
+  }
+
+  .brand {
+    gap: 6px;
+  }
+
+  .brand-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .brand-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .brand-title {
+    font-size: 1.15rem;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
 
   .install-header-btn span {
     display: none;
   }
+
   .install-header-btn {
     width: 30px !important;
     height: 30px;
@@ -982,8 +1153,15 @@ input:focus {
 }
 
 @keyframes popIn {
-  from { opacity: 0; transform: scale(0.92) translateY(12px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 .share-dialog-header {
@@ -1048,7 +1226,9 @@ input:focus {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .share-url {
@@ -1134,8 +1314,9 @@ input:focus {
 
 /* Hide Install App button & Email address ONLY when running inside the installed PWA */
 @media all and (display-mode: standalone),
-       all and (display-mode: fullscreen),
-       all and (display-mode: minimal-ui) {
+all and (display-mode: fullscreen),
+all and (display-mode: minimal-ui) {
+
   #installPwaBtn,
   .user-email-sub,
   #userEmailLabel {
@@ -1361,8 +1542,17 @@ input:focus {
 }
 
 @keyframes pulseBadge {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.75; transform: scale(1.06); }
+
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.75;
+    transform: scale(1.06);
+  }
 }
 
 .swipe-hint-pill {
@@ -1401,27 +1591,33 @@ input:focus {
   .views-viewport {
     overflow: visible;
   }
+
   .views-track {
     display: block;
     transform: none !important;
     transition: none !important;
   }
+
   .view-panel {
     display: none;
   }
+
   .view-panel.active {
     display: flex;
     animation: fadeIn 0.25s ease;
   }
+
   .swipe-hint-pill {
     display: none !important;
   }
+
   .feed-hero {
     max-width: 720px;
     margin: 0 auto;
     width: 100%;
     box-sizing: border-box;
   }
+
   .discover-feed-grid {
     max-width: 720px;
     margin: 0 auto;
@@ -1434,15 +1630,18 @@ input:focus {
   .dashboard-section {
     touch-action: pan-y;
   }
+
   .view-switch-nav {
     width: 100%;
     max-width: 330px;
   }
+
   .views-viewport {
     overflow: hidden;
     touch-action: pan-y;
     transition: height 0.28s cubic-bezier(0.25, 1, 0.5, 1);
   }
+
   .views-track {
     display: flex;
     align-items: flex-start;
@@ -1451,6 +1650,7 @@ input:focus {
     will-change: transform;
     touch-action: pan-y;
   }
+
   .view-panel {
     display: flex !important;
     width: 50% !important;
@@ -1459,6 +1659,7 @@ input:focus {
     padding-bottom: 12px;
     touch-action: pan-y;
   }
+
   .swipe-hint-pill {
     display: flex;
     cursor: pointer;
@@ -1466,6 +1667,7 @@ input:focus {
     -webkit-user-select: none;
     transition: transform 0.15s ease, opacity 0.15s ease;
   }
+
   .swipe-hint-pill:active {
     transform: scale(0.96);
     opacity: 0.85;
@@ -1875,13 +2077,16 @@ input:focus {
     box-shadow: 0 0 0 0 color-mix(in oklab, var(--status-danger) 80%, transparent), 0 0 30px color-mix(in oklab, var(--status-danger) 50%, transparent);
     transform: scale(1.02);
   }
+
   30% {
     box-shadow: 0 0 0 14px transparent, 0 0 25px color-mix(in oklab, var(--status-danger) 40%, transparent);
     transform: scale(1.02);
   }
+
   60% {
     box-shadow: 0 0 0 0 color-mix(in oklab, var(--status-danger) 60%, transparent), 0 0 20px color-mix(in oklab, var(--status-danger) 30%, transparent);
   }
+
   100% {
     box-shadow: var(--shadow-main);
     transform: scale(1);
@@ -2226,23 +2431,29 @@ input:focus {
   .profile-cover-banner {
     height: 130px;
   }
+
   .profile-header-body {
     padding: 0 16px 20px;
   }
+
   .profile-avatar-wrapper {
     margin-top: -38px;
   }
+
   .profile-page-avatar {
     width: 76px;
     height: 76px;
     font-size: 2rem;
   }
+
   .profile-username-heading {
     font-size: 1.5rem;
   }
+
   .profile-header-top {
     align-items: flex-start;
   }
+
   .profile-stats-card {
     width: 100%;
     justify-content: center;
@@ -2714,12 +2925,29 @@ input:focus {
   color: var(--text-on-accent);
 }
 
-.icon-android-web { background: var(--status-success-gradient); }
-.icon-ios-web { background: var(--status-info-gradient); }
-.icon-desktop-web { background: var(--accent-hero-gradient); }
-.icon-ext { background: var(--status-warning-gradient); }
-.icon-android-native { background: var(--status-native-android-gradient); }
-.icon-ios-native { background: var(--status-native-ios-gradient); }
+.icon-android-web {
+  background: var(--status-success-gradient);
+}
+
+.icon-ios-web {
+  background: var(--status-info-gradient);
+}
+
+.icon-desktop-web {
+  background: var(--accent-hero-gradient);
+}
+
+.icon-ext {
+  background: var(--status-warning-gradient);
+}
+
+.icon-android-native {
+  background: var(--status-native-android-gradient);
+}
+
+.icon-ios-native {
+  background: var(--status-native-ios-gradient);
+}
 
 .card-tag {
   font-size: 0.72rem;
@@ -2809,10 +3037,21 @@ input:focus {
   box-shadow: 0 4px 14px var(--shadow-main);
 }
 
-.btn-install-android { background: var(--status-success-gradient); }
-.btn-install-ios { background: var(--status-info-gradient); }
-.btn-install-desktop { background: var(--accent-hero-gradient); }
-.btn-install-ext { background: var(--status-warning-gradient); }
+.btn-install-android {
+  background: var(--status-success-gradient);
+}
+
+.btn-install-ios {
+  background: var(--status-info-gradient);
+}
+
+.btn-install-desktop {
+  background: var(--accent-hero-gradient);
+}
+
+.btn-install-ext {
+  background: var(--status-warning-gradient);
+}
 
 .btn-action-secondary {
   width: 100%;
@@ -3817,6 +4056,7 @@ dialog.tag-dialog::backdrop {
 }
 
 @media (max-width: 640px) {
+
   .settings-hero,
   .settings-card {
     padding: 20px 16px;
@@ -4248,7 +4488,7 @@ input[aria-invalid='true'] {
   color: var(--text-body);
 }
 
-.profile-signed-out-banner > div {
+.profile-signed-out-banner>div {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -4727,4 +4967,151 @@ dialog.filter-dialog::backdrop {
   .filter-dialog-footer {
     padding: 12px 14px;
   }
+}
+
+/* Mobile Floating Clip Button & Bottom-Sheet Modal */
+.mobile-contextual-banner {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+}
+
+.mobile-contextual-banner .clipboard-detect-banner,
+.mobile-contextual-banner .share-nudge-banner {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.mobile-clip-fab {
+  position: fixed;
+  right: 18px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 95;
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-soft));
+  color: var(--text-on-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 24px var(--accent-glow), 0 4px 12px rgba(0, 0, 0, 0.32);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
+}
+
+.mobile-clip-fab:hover {
+  transform: translateY(-2px);
+}
+
+.mobile-clip-fab:active {
+  transform: scale(0.94);
+}
+
+dialog.clip-modal {
+  margin: auto auto 12px;
+  width: calc(100vw - 16px);
+  max-width: 520px;
+  max-height: 88dvh;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  background: var(--bg-card-solid);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+  animation: clipSheetIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+dialog.clip-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.clip-modal:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.clip-modal::backdrop {
+  background: var(--bg-overlay);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@keyframes clipSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.clip-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.clip-modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.clip-modal-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.clip-modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.clip-modal-help-btn {
+  padding: 6px 10px;
+}
+
+.clip-modal-body {
+  padding: 14px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+dialog.clip-modal .clip-tags-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+dialog.clip-modal .clip-tags-chips::-webkit-scrollbar {
+  display: none;
+}
+
+dialog.clip-modal .tag-pill--selectable {
+  flex-shrink: 0;
+}
+
+dialog.clip-modal .preview-card {
+  margin-top: 8px;
 }
