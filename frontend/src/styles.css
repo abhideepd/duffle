@@ -3226,6 +3226,9 @@ all and (display-mode: minimal-ui) {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  min-inline-size: 0;
+  max-width: 100%;
 }
 
 .clip-tags-legend {
@@ -3249,6 +3252,8 @@ all and (display-mode: minimal-ui) {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
+  min-width: 0;
+  width: 100%;
 }
 
 .clip-tags-chips {
@@ -5091,17 +5096,31 @@ dialog.clip-modal::backdrop {
 .clip-modal-body {
   padding: 14px 18px calc(18px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+}
+
+dialog.clip-modal .clip-form,
+dialog.clip-modal .clip-tag-inline-create-wrap {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 dialog.clip-modal .clip-tags-chips {
+  flex: 1 1 auto;
   flex-wrap: nowrap;
   overflow-x: auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding-bottom: 4px;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
 dialog.clip-modal .clip-tags-chips::-webkit-scrollbar {
@@ -5110,6 +5129,13 @@ dialog.clip-modal .clip-tags-chips::-webkit-scrollbar {
 
 dialog.clip-modal .tag-pill--selectable {
   flex-shrink: 0;
+}
+
+dialog.clip-modal .preview-card,
+dialog.clip-modal .preview-details {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 dialog.clip-modal .preview-card {
