@@ -1,3 +1,10 @@
+
+Two most important features:
+integrate whatsapp or any other chat application with this
+integrate ai : grok, gemini and metaai
+
+
+
 Tasks
 - [ ] Remove secrets from code entirely, find out ways like saving it in environment variables or what ever the best practice is, and implement it.
 - [ ] Convert it to free plan, convert my current plan to free plan.
